@@ -169,12 +169,22 @@ export function validateTransaction(
       throw Error("Choose a compatible active category.");
   }
   if (
-    t.paymentMethodId &&
-    !state.methods.some(
-      (m) => m.id === t.paymentMethodId && m.accountId === t.accountId,
-    )
+    t.type === "adjustment" &&
+    !["increase", "decrease"].includes(t.direction || "")
   )
-    throw Error("Payment method does not belong to this account.");
+    throw Error(
+      "Choose whether the adjustment increases or decreases the balance.",
+    );
+  if (t.type !== "adjustment") delete t.direction;
+  if (t.paymentMethodId) {
+    const m = state.methods.find(
+      (m) => m.id === t.paymentMethodId && m.accountId === t.accountId,
+    );
+    if (!m) throw Error("Payment method does not belong to this account.");
+    const previous = state.transactions.find((x) => x.id === ignoreId);
+    if (m.archived && previous?.paymentMethodId !== m.id)
+      throw Error("This payment method is archived. Choose an active one.");
+  }
   if (t.type === "refund") {
     const original = state.transactions.find(
       (o) =>
@@ -217,6 +227,7 @@ export function makeTransaction(
   const sign =
     input.type === "expense" ||
     input.type === "transfer" ||
+    (input.type === "adjustment" && input.direction === "decrease") ||
     (input.type === "opening" &&
       state.accounts.find((a) => a.id === input.accountId)?.type === "credit")
       ? -1
@@ -310,3 +321,111 @@ export function postOccurrence(state: State, id: string) {
   });
   return state;
 }
+const DAY = 86400000;
+function shift(date: string, days: number) {
+  return new Date(Date.parse(date + "T12:00:00Z") + days * DAY)
+    .toISOString()
+    .slice(0, 10);
+}
+/** The comparable period immediately before [from, to]: previous month, previous year, or the same number of days. */
+export function priorRange(from: string, to: string) {
+  if (from.endsWith("-01-01") && to === from.slice(0, 4) + "-12-31") {
+    const y = String(Number(from.slice(0, 4)) - 1).padStart(4, "0");
+    return { from: y + "-01-01", to: y + "-12-31" };
+  }
+  if (from.endsWith("-01") && to === monthEnd(from.slice(0, 7))) {
+    const previous = shift(from, -1).slice(0, 7);
+    return { from: previous + "-01", to: monthEnd(previous) };
+  }
+  const days = Math.round((Date.parse(to) - Date.parse(from)) / DAY) + 1;
+  return { from: shift(from, -days), to: shift(from, -1) };
+}
+/** Percentage change, or null when there is nothing to compare against. */
+export function delta(current: number, previous: number) {
+  if (previous === 0) return null;
+  return Math.round(((current - previous) * 1000) / Math.abs(previous)) / 10;
+}
+function inRange(t: Transaction, from: string, to: string, status = "posted") {
+  return !t.trashed && t.status === status && t.date >= from && t.date <= to;
+}
+/** Parent category id for a category (children roll up into their parent). */
+export function topCategory(state: State, id?: string) {
+  const c = state.categories.find((c) => c.id === id);
+  return c?.parentId || c?.id || "uncategorized";
+}
+/** Totals of records still pending in the period; never part of posted totals. */
+export function pendingTotals(state: State, from: string, to: string) {
+  const ts = state.transactions.filter((t) => inRange(t, from, to, "pending"));
+  const sum = (type: string) =>
+    ts.filter((t) => t.type === type).reduce((s, t) => s + t.amount, 0);
+  return {
+    count: ts.length,
+    income: sum("income"),
+    expenses: sum("expense") - sum("refund"),
+  };
+}
+/** Posted income grouped by parent income category. */
+export function incomeSources(state: State, from: string, to: string) {
+  const map = new Map<string, number>();
+  for (const t of state.transactions)
+    if (t.type === "income" && inRange(t, from, to)) {
+      const key = topCategory(state, t.categoryId);
+      map.set(key, (map.get(key) || 0) + t.amount);
+    }
+  return [...map]
+    .map(([id, amount]) => ({ id, amount }))
+    .sort((a, b) => b.amount - a.amount);
+}
+/** Net spending grouped by how it was paid; refunds reduce the original purchase's method. */
+export function spendingByMethod(state: State, from: string, to: string) {
+  const map = new Map<string, number>();
+  for (const t of state.transactions) {
+    if (!inRange(t, from, to)) continue;
+    let key: string | undefined,
+      amount = 0;
+    if (t.type === "expense") {
+      key = t.paymentMethodId || "none";
+      amount = t.amount;
+    } else if (t.type === "refund") {
+      key =
+        state.transactions.find((o) => o.id === t.originalId)
+          ?.paymentMethodId || "none";
+      amount = -t.amount;
+    }
+    if (key) map.set(key, (map.get(key) || 0) + amount);
+  }
+  return [...map]
+    .map(([id, amount]) => ({ id, amount }))
+    .filter((x) => x.amount !== 0)
+    .sort((a, b) => b.amount - a.amount);
+}
+/** Net spending by parent expense category, children included once. */
+export function spendingByCategory(state: State, from: string, to: string) {
+  return state.categories
+    .filter((c) => c.type === "expense" && !c.parentId)
+    .map((c) => ({ id: c.id, amount: categoryUsage(state, c.id, from, to) }))
+    .filter((c) => c.amount > 0)
+    .sort((a, b) => b.amount - a.amount);
+}
+export function largestExpenses(state: State, from: string, to: string, n = 5) {
+  return state.transactions
+    .filter((t) => t.type === "expense" && inRange(t, from, to))
+    .sort((a, b) => b.amount - a.amount || b.date.localeCompare(a.date))
+    .slice(0, n);
+}
+/** Adds records that later versions expect, without touching user data. */
+export function upgradeState(state: State) {
+  if (!state.categories.some((c) => c.id === "uncategorized-income"))
+    state.categories.push({
+      id: "uncategorized-income",
+      name: "Uncategorized",
+      nameAr: "غير مصنف",
+      type: "income",
+      parentId: null,
+      color: "#8a9490",
+      icon: "grid",
+      archived: false,
+    });
+  return state;
+}
+export const SYSTEM_CATEGORIES = ["uncategorized", "uncategorized-income"];

@@ -1,7 +1,7 @@
 import type { State } from "./model";
-import { makeTransaction } from "./finance";
+import { makeTransaction, upgradeState } from "./finance";
 export function emptyState(name = "Your workspace"): State {
-  return {
+  return upgradeState({
     version: 1,
     revision: 0,
     preferences: {
@@ -43,7 +43,7 @@ export function emptyState(name = "Your workspace"): State {
     occurrences: [],
     budgets: [],
     backupHistory: [],
-  };
+  });
 }
 export function demoState(): State {
   const s = emptyState("Alex");

@@ -1,9 +1,11 @@
-import type { State, Transaction, Rule } from "./model";
+import { METHOD_TYPES, type State } from "./model";
 import {
   makeTransaction,
   postOccurrence,
   occurrences,
   validDate,
+  balance,
+  SYSTEM_CATEGORIES,
 } from "./finance";
 import { z } from "zod";
 const id = z.string().min(1).max(100),
@@ -26,9 +28,12 @@ export function applyAction(s: State, action: string, raw: unknown) {
         notes: z.string().max(2000),
         labels: z.array(z.string().max(50)).max(20),
         originalId: id.optional(),
+        direction: z.enum(["increase", "decrease"]).optional(),
         status: z.enum(["posted", "pending"]),
       })
       .parse(raw);
+    if (t.type === "adjustment" && t.status !== "posted")
+      throw Error("Balance adjustments are always posted.");
     const old = s.transactions.find((o) => o.id === t.id);
     if (t.id && !old) throw Error("Transaction not found.");
     if (old && old.version !== t.version)
@@ -135,8 +140,127 @@ export function applyAction(s: State, action: string, raw: unknown) {
       Object.assign(old, c);
     } else
       s.categories.push({ ...c, id: crypto.randomUUID(), archived: false });
+  } else if (action === "moveAccount") {
+    const m = z
+      .object({ id, direction: z.union([z.literal(-1), z.literal(1)]) })
+      .parse(raw);
+    move(s.accounts, m.id, m.direction, (o) => !o.archived);
+  } else if (action === "adjustBalance") {
+    const a = z
+      .object({
+        accountId: id,
+        target: z.number().int().min(-1e12).max(1e12),
+        date: z.string(),
+        notes: z.string().max(2000).default(""),
+      })
+      .parse(raw);
+    const account = s.accounts.find((x) => x.id === a.accountId);
+    if (!account || account.archived) throw Error("Select an active account.");
+    // For card liabilities the user enters the amount owed; the ledger stores it as a negative balance.
+    const wanted = account.type === "credit" ? -a.target : a.target;
+    const diff = wanted - balance(s, account);
+    if (diff === 0)
+      throw Error("The balance already matches. Nothing to adjust.");
+    s.transactions.push(
+      makeTransaction(s, {
+        type: "adjustment",
+        direction: diff > 0 ? "increase" : "decrease",
+        amount: Math.abs(diff),
+        accountId: account.id,
+        date: a.date,
+        payee: "Balance adjustment",
+        notes: a.notes,
+      }),
+    );
+  } else if (action === "method") {
+    const m = z
+      .object({
+        id: id.optional(),
+        name: text,
+        accountId: id,
+        type: z.enum(METHOD_TYPES),
+      })
+      .parse(raw);
+    const account = s.accounts.find((a) => a.id === m.accountId && !a.archived);
+    if (!account) throw Error("Choose an active account for this method.");
+    if ((m.type === "credit") !== (account.type === "credit"))
+      throw Error(
+        m.type === "credit"
+          ? "A credit card method must belong to a credit card account, so the purchase is deducted once."
+          : "Credit card accounts take credit card methods only.",
+      );
+    if (m.type === "cash" && account.type !== "cash")
+      throw Error("Cash methods belong to cash accounts.");
+    if (m.id) {
+      const old = s.methods.find((o) => o.id === m.id);
+      if (!old) throw Error("Payment method not found.");
+      if (
+        old.accountId !== m.accountId &&
+        s.transactions.some((t) => t.paymentMethodId === old.id)
+      )
+        throw Error(
+          "This method has records. Archive it and create a new one for the other account.",
+        );
+      Object.assign(old, m);
+    } else s.methods.push({ ...m, id: crypto.randomUUID(), archived: false });
+  } else if (action === "archiveMethod") {
+    const target = id.parse((raw as { id: string }).id);
+    const m = s.methods.find((o) => o.id === target);
+    if (!m) throw Error("Payment method not found.");
+    m.archived = !m.archived;
+  } else if (action === "moveCategory") {
+    const m = z
+      .object({ id, direction: z.union([z.literal(-1), z.literal(1)]) })
+      .parse(raw);
+    const c = s.categories.find((o) => o.id === m.id);
+    if (!c) throw Error("Category not found.");
+    move(
+      s.categories,
+      m.id,
+      m.direction,
+      (o) => o.type === c.type && o.parentId === c.parentId,
+    );
+  } else if (action === "reassignCategory") {
+    const r = z.object({ from: id, to: id }).parse(raw);
+    const from = s.categories.find((c) => c.id === r.from);
+    const to = s.categories.find((c) => c.id === r.to);
+    if (!from || !to) throw Error("Category not found.");
+    if (from.id === to.id) throw Error("Choose a different category.");
+    if (from.type !== to.type)
+      throw Error("Records can only move to a category of the same type.");
+    if (to.archived) throw Error("Choose an active category.");
+    if (SYSTEM_CATEGORIES.includes(from.id))
+      throw Error("Uncategorized cannot be archived.");
+    if (s.categories.some((c) => c.parentId === from.id && !c.archived))
+      throw Error("Move or archive its subcategories first.");
+    const now = new Date().toISOString();
+    for (const t of s.transactions)
+      if (t.categoryId === from.id) {
+        t.categoryId = to.id;
+        t.version++;
+        t.updatedAt = now;
+      }
+    for (const rule of s.rules)
+      if (rule.categoryId === from.id) rule.categoryId = to.id;
+    for (const b of s.budgets.filter((b) => b.categoryId === from.id)) {
+      if (s.budgets.some((o) => o.categoryId === to.id && o.month === b.month))
+        s.budgets = s.budgets.filter((o) => o !== b);
+      else b.categoryId = to.id;
+    }
+    from.archived = true;
   } else if (action === "archiveAccount" || action === "archiveCategory") {
     const target = id.parse((raw as { id: string }).id);
+    if (action === "archiveCategory") {
+      const c = s.categories.find((o) => o.id === target);
+      if (c && SYSTEM_CATEGORIES.includes(c.id))
+        throw Error("Uncategorized cannot be archived.");
+      if (
+        c?.archived &&
+        c.parentId &&
+        s.categories.find((p) => p.id === c.parentId)?.archived
+      )
+        throw Error("Restore the parent category first.");
+    }
     if (
       s.rules.some(
         (r) =>
@@ -237,4 +361,19 @@ export function applyAction(s: State, action: string, raw: unknown) {
     s.preferences = p;
   } else throw Error("Unsupported action.");
   return s;
+}
+
+/** Swap an item with its previous/next sibling (as decided by `same`) to change display order. */
+function move<T extends { id: string }>(
+  list: T[],
+  target: string,
+  direction: -1 | 1,
+  same: (o: T) => boolean,
+) {
+  const i = list.findIndex((o) => o.id === target);
+  if (i < 0) throw Error("Item not found.");
+  let j = i + direction;
+  while (j >= 0 && j < list.length && !same(list[j])) j += direction;
+  if (j < 0 || j >= list.length) return;
+  [list[i], list[j]] = [list[j], list[i]];
 }

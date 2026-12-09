@@ -52,6 +52,29 @@ import {
   Info,
   ExternalLink,
   Bell,
+  ChevronUp,
+  Scale,
+  Archive,
+  ArchiveRestore,
+  CreditCard,
+  Smartphone,
+  KeyRound,
+  Link2,
+  Unlink2,
+  Monitor,
+  GraduationCap,
+  Plane,
+  Coffee,
+  Baby,
+  Dumbbell,
+  PawPrint,
+  Shirt,
+  Fuel,
+  Bus,
+  Banknote,
+  Hourglass,
+  ListFilter,
+  Undo2,
 } from "lucide-react";
 const icons = {
   overview: LayoutDashboard,
@@ -110,7 +133,69 @@ const icons = {
   refund: ArrowDownLeft,
   landmark: Landmark,
   credit: WalletCards,
+  up: ChevronUp,
+  adjustment: Scale,
+  opening: Scale,
+  archive: Archive,
+  restore: ArchiveRestore,
+  card: CreditCard,
+  phone: Smartphone,
+  key: KeyRound,
+  link: Link2,
+  unlink: Unlink2,
+  monitor: Monitor,
+  school: GraduationCap,
+  plane: Plane,
+  coffee: Coffee,
+  baby: Baby,
+  fitness: Dumbbell,
+  pet: PawPrint,
+  clothes: Shirt,
+  fuel: Fuel,
+  bus: Bus,
+  cash: Banknote,
+  pending: Hourglass,
+  filter: ListFilter,
+  undo: Undo2,
 };
+export const PICKER_ICONS = [
+  "wallet",
+  "landmark",
+  "credit",
+  "card",
+  "cash",
+  "phone",
+  "utensils",
+  "coffee",
+  "car",
+  "fuel",
+  "bus",
+  "plane",
+  "home",
+  "zap",
+  "shopping",
+  "clothes",
+  "heart",
+  "fitness",
+  "school",
+  "baby",
+  "pet",
+  "play",
+  "gift",
+  "briefcase",
+  "laptop",
+  "monitor",
+  "grid",
+];
+/** Icons that point in a reading direction and must mirror in right-to-left layouts. */
+export const DIRECTIONAL = new Set([
+  "arrow",
+  "right",
+  "undo",
+  "expense",
+  "income",
+  "refund",
+]);
 export function Icon({
   name,
   size = 20,
@@ -122,5 +207,13 @@ export function Icon({
   style?: React.CSSProperties;
 }) {
   const I = icons[name as keyof typeof icons] || Grid2X2;
-  return <I size={size} strokeWidth={1.75} aria-hidden="true" {...props} />;
+  return (
+    <I
+      size={size}
+      strokeWidth={1.75}
+      aria-hidden="true"
+      data-mirror={DIRECTIONAL.has(name) ? "" : undefined}
+      {...props}
+    />
+  );
 }

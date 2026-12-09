@@ -54,15 +54,15 @@ M0 verification update: Next build, typecheck, 17 tests and real-disk signup/ver
 
 Milestone: M1 | Priority: P0 | Dependencies: Previous milestone gate; shared financial and ownership invariants
 
-Status: In progress
+Status: In progress (Google parts blocked on owner-provided OAuth credentials)
 
 Acceptance criteria: Implement signup and signin with **Continue with Google** for Gmail or other Google accounts, and signup and signin with email and password. Include email verification, password reset with expiring single-use tokens, signout, protected routes, session expiry and revocation, accessible form feedback, and rate limits. Handle denied or stale Google consent and duplicate email safely. Link or unlink signin methods through explicit authenticated confirmation and verified identity, prevent orphaning the account, and test existing email-password users who later connect Google. Keep Drive linking separate.
 
 Implementation tasks: schema and domain logic; server ownership and validation; UI and localization; regression coverage.
 
-Implementation update: Better Auth configuration/route, email/password and Google forms, verification/reset email adapter, session expiry/recent-auth check, origin checks and library rate limits written. Explicit linking/unlinking UI and identity/session regression tests remain.
+Implementation update: Better Auth configuration/route, email/password and Google forms, verification/reset email adapter, session expiry/recent-auth check, origin checks and library rate limits written. 2026-12-09 (session 2): implicit linking disabled (`disableImplicitLinking`), so a Google sign-in never silently joins an existing email account; Settings → Sign-in methods links Google only while signed in, after password re-check (`/verify-password`) and an explicit confirmation checkbox; unlink requires password and is refused for the last remaining method (no orphaned accounts); denied consent returns to Settings with a "nothing changed" message. Signed-in devices list with per-device and all-other-devices sign-out.
 
-Verification evidence: Not run against installed Better Auth or real providers.
+Verification evidence: Local Better Auth 1.7.30 on the production Next runtime (`node scripts/server-browser-check.mjs`): email signup, captured verification email, second device sign-in listed then revoked (API 401 afterwards), password change (old password refused, new accepted), unverified second user denied workspace access. Remaining: Google sign-in, link/unlink and denied/stale consent need real Google OAuth credentials (owner setup, see DEPLOYMENT.md); not verified.
 
 ## ONB-01
 
@@ -82,85 +82,93 @@ Verification evidence: Demo fixture financial tests pass; onboarding browser che
 
 Milestone: M1 | Priority: P0 | Dependencies: Previous milestone gate; shared financial and ownership invariants
 
-Status: In progress
+Status: Verified (local fixtures, demo browser flow; real devices pending)
 
 Acceptance criteria: Create, edit, order, and archive cash, bank, credit card, and e-wallet accounts with names, colors, optional icons, opening balances, current balances, and balance adjustments. Add cash, debit/credit card, bank transfer, e-wallet, and custom payment methods tied to an account where applicable. Allow multiple methods for one account. Clearly distinguish which account changed balance and how the payment was made. A card used as a method for an account and the corresponding liability balance must not create two deductions.
 
 Implementation tasks: schema and domain logic; server ownership and validation; UI and localization; regression coverage.
 
-Implementation update: Cash/bank/credit/wallet accounts, openings, calculated balances, default tied methods and archive safety written. Account edit UI, ordering, custom method management, negative adjustments and full reconciliation remain.
+Implementation update: Cash/bank/credit/wallet accounts, openings, calculated balances, default tied methods and archive safety written. Session 2: edit (name, colour, icon picker; type fixed after creation), move up/down ordering (archived accounts skipped), archive/restore, balance adjustment to an entered actual balance (or amount owed for cards) recorded as a balanced `adjustment` with `increase`/`decrease` direction and excluded from income/expenses; payment methods of type cash, debit, credit, bank transfer, e-wallet and custom, several per account, edit/archive/restore; credit methods only on credit-card liability accounts and cash methods only on cash accounts so a card purchase deducts once. Account cards say Asset/Liability, "Current balance"/"Amount owed" and list their methods; transaction details show account and payment method separately. Full statement reconciliation is ACC-02 (M5).
 
-Verification evidence: Cash and credit liability sanity fixture passes; server flow pending.
+Verification evidence: `tests/m1-management.test.ts` (edit/reorder keeps balances; adjustments both directions, balanced, out of income/expenses; methods per account, credit-only-on-card, archived method refused, card purchase changes only the liability). `scripts/m1-browser-check.mjs` flow: rename, reorder, add method, adjust to 2,000.00, survives reload. Money sanity fixture still exact on the real server.
 
 ## CAT-01
 
 Milestone: M1 | Priority: P0 | Dependencies: Previous milestone gate; shared financial and ownership invariants
 
-Status: In progress
+Status: Verified (local fixtures, demo browser flow; real devices pending)
 
 Acceptance criteria: Provide separate Expense and Income trees, each with a parent level and one level of subcategories. Create, edit, move, sort, archive, and safely reassign categories within the same type. Include `Uncategorized` for each tree. Every parent and child has an icon with a safe default, plus a user-selectable color. Seed editable expense categories such as Food, Transport, Housing, Utilities, Shopping, Health, and Entertainment, and income categories such as Salary, Freelance, Gifts, and Other. Prevent cycles, cross-type assignment, invisible orphaned children, and unsafe archiving when active recurrence references need attention.
 
 Implementation tasks: schema and domain logic; server ownership and validation; UI and localization; regression coverage.
 
-Implementation update: Separate trees, two-level parent validation, localized optional names, icons/colors and archive guards written. Edit/move/sort/reassignment UI and exhaustive safety tests remain.
+Implementation update: Separate trees, two-level parent validation, localized optional names, icons/colors and archive guards written. Session 2: income tree gains its own protected `Uncategorized` (added to existing workspaces and old demo data by `upgradeState`, never duplicated); nested tree view; edit (name, optional Arabic name, parent, colour, 27-icon picker); move to another parent of the same type; sibling ordering; archive/restore (restoring a child under an archived parent is refused); "Move records and archive" reassigns transactions, recurring rules and budgets (target budget wins on month clashes) to an active category of the same type, keeping every period total unchanged. Archived categories stay in history, filters and reports and are unavailable for new records.
 
-Verification evidence: Archive history domain check passes; UI not run.
+Verification evidence: `tests/m1-management.test.ts` (cross-type parent refused, parent-with-children nesting refused, self-parent refused, sibling sort, Uncategorized protected in both trees, archive blocked by active children and by active recurring rules, reassignment keeps totals identical, archived category refused for new records, upgrade idempotent). Browser flow: Transport moved above Food; Entertainment records moved to Shopping and archived; ledger filtered by Shopping shows the moved record.
 
 ## LED-01
 
 Milestone: M1 | Priority: P0 | Dependencies: Previous milestone gate; shared financial and ownership invariants
 
-Status: In progress
+Status: Implemented
 
 Acceptance criteria: Record, view, edit, duplicate, trash, and restore expenses, income, transfers, refunds, opening balances, and adjustments. Fields include amount, posting date, account, payment method when relevant, category/subcategory when relevant, optional payee or source, notes, and labels. Support pending and posted states for eligible records. Validate currency and signs, handle duplicates and concurrent updates, and carry consistent outcomes through transactions, accounts, reports, and backups.
 
 Implementation tasks: schema and domain logic; server ownership and validation; UI and localization; regression coverage.
 
-Implementation update: Expense/income/transfer/refund forms, posted/pending, version conflicts, duplicate/trash/restore actions, linked-refund guards and balanced entries written. Opening/negative adjustment editing and practical undo remain.
+Implementation update: Expense/income/transfer/refund forms, posted/pending, version conflicts, duplicate/trash/restore actions, linked-refund guards and balanced entries written. Session 2: adjustments in both directions (via Accounts → Adjust balance), Undo on the confirmation after trash/restore/archive, detail view shows payment method, destination account or balance change. Opening balances and adjustments are corrected by trashing and recording a new adjustment rather than edited in place (stated in the detail view). Archived payment methods cannot be chosen for new records.
 
-Verification evidence: Sanity, pending/trash and over-refund tests pass; HTTP integration pending.
+Note: per-record browser checks in Arabic on real devices still open.
+
+Verification evidence: Sanity, pending/trash and over-refund tests pass; real-server flow covers expense, income, transfer and refund through HTTP; browser flow trashes a record and restores it with Undo.
 
 ## LED-02
 
 Milestone: M1 | Priority: P0 | Dependencies: Previous milestone gate; shared financial and ownership invariants
 
-Status: In progress
+Status: Implemented
 
 Acceptance criteria: Build an account register and a unified ledger. Include search, date and amount ranges, filters for type, parent/child category, account, payment method, label, and status, sort, and pagination or accessible incremental loading. Preserve deep-linkable filters when navigating. Include helpful zero matches and distinctions between uncategorized and archived items.
 
 Implementation tasks: schema and domain logic; server ownership and validation; UI and localization; regression coverage.
 
-Implementation update: Unified register with search, dates, account/category/type/status, accessible load-more and partial URL state written. Amount ranges, payment/label filters, sort and full deep-link state remain.
+Implementation update: Unified register with search, dates, account/category/type/status, accessible load-more and partial URL state written. Session 2: one shared `filterLedger` (src/lib/ledger.ts) adds min/max amount (Western or Arabic-Indic digits), payment method (or none), label, parent-includes-children and an "Uncategorized (both trees)" option, archived items marked in pickers, four sort orders, and the address bar mirrors view, period/custom dates and every filter so links reopen the same records. Account cards open that account's register. Zero matches offer "Clear filters" and widen to the year. Remaining: running-balance column in the single-account register.
 
-Verification evidence: Source only; browser persistence script prepared, not run.
+Note: running balance column open.
+
+Verification evidence: `tests/m1-management.test.ts` LED-02 (range, label, method, uncategorized, parent, sort, Arabic-Indic bounds, URL round trip, invalid sort rejected). Browser flow: deep link `min=500&max=1000&sort=amount-desc` restores the controls and only in-range sorted rows; changing sort rewrites the URL keeping the other filters.
 
 ## DASH-01
 
 Milestone: M1 | Priority: P0 | Dependencies: Previous milestone gate; shared financial and ownership invariants
 
-Status: In progress
+Status: Implemented
 
 Acceptance criteria: Build a comprehensive overview with Today, This Month, Last Month, This Year, and Custom periods. Include income, net expenses, net flow, account balances, spending by category and payment method, income sources, spending and income over time, largest expenses, recent transactions, and prior comparable period deltas. Use meaningful period comparisons, empty states, separate pending data, and consistent definitions. Support chart legends, accessible alternatives, and click-through to exact records. Use one calculation layer for totals across the app.
 
 Implementation tasks: schema and domain logic; server ownership and validation; UI and localization; regression coverage.
 
-Implementation update: Income/net-expense/net-flow summaries, accounts, category drill-down, time chart and recent records use shared calculation functions. Pending summary, income-source/method breakdowns, deltas, largest spending and exact chart period drill-down remain.
+Implementation update: Income/net-expense/net-flow summaries, accounts, category drill-down, time chart and recent records use shared calculation functions. Session 2: comparison with the prior comparable period (previous month, previous year, or same number of days) on all three summary cards with "No prior data" when there is nothing to compare; pending records shown apart with their own income/net-expense amounts and a link to the pending ledger; income sources by parent category; net spending by payment method (refunds reduce the original purchase's method); five largest expenses; every bar/legend row opens the ledger with the exact filter and the current period. All in src/lib/finance.ts.
 
-Verification evidence: Shared financial core passes. Dashboard/browser parity not yet verified.
+Note: chart text/table alternative for the time chart beyond per-bar labels still to review with a screen reader.
+
+Verification evidence: `tests/m1-management.test.ts` DASH-01 (prior periods incl. February, year and arbitrary ranges; pending excluded from posted totals; income sources, payment-method and category breakdowns each sum to the posted totals; largest list ordered). Browser flow: three deltas rendered, insight panels present, payment-method row opens `view=transactions&method=…`. 100 screen checks (5 screens × 320/390/768/1024/1440 × en/ar × light/dark): no overflow, no page errors, zero axe WCAG 2.2 AA violations.
 
 ## CFG-01
 
 Milestone: M1 | Priority: P0 | Dependencies: Previous milestone gate; shared financial and ownership invariants
 
-Status: In progress
+Status: Implemented
 
 Acceptance criteria: Include profile and preferences, language/theme controls before and after signin, time zone, start-of-week display, password and session management, account-data export and deletion workflows, and clear handling of cloud copies. Require recent authentication and confirmation for sensitive operations. Document site data retention and backup-deletion behaviors. Keep private financial data out of cached signed-in HTML or publicly accessible pages.
 
 Implementation tasks: schema and domain logic; server ownership and validation; UI and localization; regression coverage.
 
-Implementation update: Language/theme/zone/currency/start-of-week preferences, signout and recent-auth guard written. Password/session management, account deletion, copy-retention policy and complete sensitive-operation UI remain.
+Implementation update: Language/theme/zone/currency/start-of-week preferences, signout and recent-auth guard written. Session 2: Settings → password change (signs out other devices), signed-in devices with revoke, sign-in methods, and "Delete account and data" requiring the password plus typing DELETE. Deletion removes, in one transaction, every workspace row, schedule, backup job, restore snapshot and stored Drive credential, then the user and sessions (Better Auth `deleteUser` + `deleteWorkspaceData`). The screen states that downloaded archives and files in the user's own Google Drive are not deleted. Retention is documented in docs/RECOVERY.md.
 
-Verification evidence: Currency-change guard implemented; browser/security checks pending.
+Note: verified on the local production runtime. Google-only accounts rely on the 10-minute fresh-session rule, not yet exercised with real Google.
+
+Verification evidence: `node scripts/server-browser-check.mjs`: device revoke (401 afterwards), password change, account deletion via the UI, sign-in refused afterwards and zero rows left in user-owned tables for the deleted user (other user untouched).
 
 ## REC-01
 

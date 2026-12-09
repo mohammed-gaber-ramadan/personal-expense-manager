@@ -12,7 +12,32 @@ import {
   timeSeries,
   monthEnd,
   today,
+  priorRange,
+  delta,
+  pendingTotals,
+  incomeSources,
+  spendingByMethod,
+  largestExpenses,
+  upgradeState,
+  SYSTEM_CATEGORIES,
 } from "@/lib/finance";
+import {
+  filterLedger,
+  readFilters,
+  writeFilters,
+  activeFilterCount,
+  allLabels,
+  NO_FILTERS,
+  type LedgerFilters,
+} from "@/lib/ledger";
+import {
+  AccountForm,
+  AdjustForm,
+  MethodForm,
+  CategoryForm,
+  ReassignForm,
+} from "./manage-forms";
+import { SecuritySettings } from "./security-settings";
 import { applyAction } from "@/lib/actions";
 import { translate } from "@/lib/i18n";
 import { encryptBackup, decryptBackup, csv } from "@/lib/backup";
@@ -57,11 +82,11 @@ export function MoneyApp() {
     [range, setRange] = useState({ from: "2026-12-01", to: "2026-12-31" }),
     [modal, setModal] = useState<string | null>(null),
     [editing, setEditing] = useState<Transaction | undefined>(),
-    [search, setSearch] = useState(""),
-    [type, setType] = useState("all"),
-    [accountFilter, setAccountFilter] = useState("all"),
-    [categoryFilter, setCategoryFilter] = useState("all"),
-    [status, setStatus] = useState("all"),
+    [filters, setFilters] = useState<LedgerFilters>(NO_FILTERS),
+    [catTab, setCatTab] = useState<"expense" | "income">("expense"),
+    [target, setTarget] = useState(""),
+    [google, setGoogle] = useState(false),
+    [undo, setUndo] = useState<{ action: string; id: string } | null>(null),
     [toast, setToast] = useState(""),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
@@ -82,13 +107,24 @@ export function MoneyApp() {
     const params = new URLSearchParams(location.search);
     const v = params.get("view");
     if (nav.includes(v as View)) setView(v as View);
-    if (params.get("category")) setCategoryFilter(params.get("category")!);
-    if (params.get("type")) setType(params.get("type")!);
-    if (params.get("month")) setMonth(params.get("month")!);
+    setFilters(readFilters(params));
+    const linkedMonth = /^\d{4}-\d{2}$/.test(params.get("month") || "")
+      ? params.get("month")!
+      : "";
+    if (linkedMonth) setMonth(linkedMonth);
+    if (
+      ["month", "last", "year", "today", "custom"].includes(
+        params.get("period") || "",
+      )
+    )
+      setPeriod(params.get("period")!);
+    const dateOk = (s: string | null) => !!s && /^\d{4}-\d{2}-\d{2}$/.test(s);
+    if (dateOk(params.get("from")) && dateOk(params.get("to")))
+      setRange({ from: params.get("from")!, to: params.get("to")! });
     const loadDemo = () => {
       try {
         const raw = localStorage.getItem("pem-demo-v1");
-        setState(raw ? JSON.parse(raw) : demoState());
+        setState(upgradeState(raw ? JSON.parse(raw) : demoState()));
       } catch {
         setState(demoState());
       }
@@ -108,7 +144,9 @@ export function MoneyApp() {
           if (!r.ok) throw Error("Unable to load your workspace.");
           const body = await r.json();
           setState(body.state);
-          setMonth(today(body.state.preferences.timezone).slice(0, 7));
+          setGoogle(!!body.providers?.google);
+          if (!linkedMonth)
+            setMonth(today(body.state.preferences.timezone).slice(0, 7));
           setMode("server");
           if (!body.state.preferences.onboarded) setModal("onboarding");
         })
@@ -150,6 +188,9 @@ export function MoneyApp() {
     m.addEventListener("change", apply);
     return () => m.removeEventListener("change", apply);
   }, [state?.preferences.language, state?.preferences.theme]);
+  useEffect(() => {
+    if (!modal) setTarget("");
+  }, [modal]);
   useEffect(() => {
     if (!toast) return;
     const t = setTimeout(() => setToast(""), 4500);
@@ -214,7 +255,28 @@ export function MoneyApp() {
       }
       setState(next);
       if (close) setModal(null);
-      setToast(t("Saved successfully"));
+      const reversible: Record<string, string> = {
+        trash: "restoreTransaction",
+        restoreTransaction: "trash",
+        archiveAccount: "archiveAccount",
+        archiveCategory: "archiveCategory",
+        archiveMethod: "archiveMethod",
+      };
+      const itemId = (data as { id?: string })?.id;
+      setUndo(
+        reversible[action] && itemId
+          ? { action: reversible[action], id: itemId }
+          : null,
+      );
+      setToast(
+        t(
+          action === "trash"
+            ? "Moved to trash"
+            : action.startsWith("archive")
+              ? "Archive status changed"
+              : "Saved successfully",
+        ),
+      );
       return true;
     } catch (e) {
       setError(e instanceof Error ? e.message : "Unable to save.");
@@ -224,26 +286,33 @@ export function MoneyApp() {
       lock.current = false;
     }
   }
-  function go(
-    v: View,
-    filters?: { category?: string; type?: string; account?: string },
-  ) {
+  /** Navigate; passing filters starts a fresh, exact drill-down that keeps the current period. */
+  function go(v: View, drill?: Partial<LedgerFilters>) {
     setView(v);
     setMore(false);
     setLimit(20);
-    const p = new URLSearchParams({ view: v, month });
-    if (mode === "demo") p.set("demo", "1");
-    if (filters?.category) {
-      setCategoryFilter(filters.category);
-      p.set("category", filters.category);
-    }
-    if (filters?.type) {
-      setType(filters.type);
-      p.set("type", filters.type);
-    }
-    if (filters?.account) setAccountFilter(filters.account);
-    history.replaceState(null, "", "?" + p);
+    if (drill) setFilters({ ...NO_FILTERS, ...drill });
+    if (v === "categories" && drill?.type)
+      setCatTab(drill.type === "income" ? "income" : "expense");
   }
+  // LED-02: the address bar always mirrors view, period and every ledger filter, so links reopen the same records.
+  useEffect(() => {
+    if (mode === "loading" || mode === "guest") return;
+    const p = new URLSearchParams({ view });
+    if (mode === "demo") p.set("demo", "1");
+    if (period !== "month") p.set("period", period);
+    if (period === "custom") {
+      p.set("from", range.from);
+      p.set("to", range.to);
+    } else p.set("month", month);
+    if (view === "transactions") writeFilters(filters, p);
+    const next = "?" + p;
+    if (location.search !== next) history.replaceState(null, "", next);
+  }, [mode, view, period, range, month, filters]);
+  const setFilter = (patch: Partial<LedgerFilters>) => {
+    setFilters((f) => ({ ...f, ...patch }));
+    setLimit(20);
+  };
   function startDemo() {
     setState(demoState());
     setMode("demo");
@@ -355,29 +424,51 @@ export function MoneyApp() {
       year: "numeric",
       timeZone: "UTC",
     }).format(new Date(month + "-01T12:00:00Z"));
-  const transactions = state.transactions
-    .filter(
-      (x) =>
-        (status === "trash" ? x.trashed : !x.trashed) &&
-        x.date >= from &&
-        x.date <= to &&
-        (type === "all" || x.type === type) &&
-        (accountFilter === "all" ||
-          x.accountId === accountFilter ||
-          x.toAccountId === accountFilter) &&
-        (categoryFilter === "all" ||
-          x.categoryId === categoryFilter ||
-          state.categories.find((c) => c.id === x.categoryId)?.parentId ===
-            categoryFilter) &&
-        (["all", "trash"].includes(status) || x.status === status) &&
-        `${x.payee} ${x.notes} ${catName(x.categoryId)} ${x.labels.join(" ")} ${x.amount / 100}`
-          .toLowerCase()
-          .includes(search.toLowerCase()),
-    )
-    .sort(
-      (a, b) =>
-        b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt),
+  const transactions = filterLedger(state, filters, from, to, catName);
+  const recent = filterLedger(state, NO_FILTERS, from, to, catName);
+  const prior = priorRange(from, to),
+    previous = totals(state, prior.from, prior.to),
+    pending = pendingTotals(state, from, to),
+    sources = incomeSources(state, from, to),
+    methods = spendingByMethod(state, from, to),
+    largest = largestExpenses(state, from, to, 5),
+    methodName = (id: string) =>
+      id === "none"
+        ? t("No payment method")
+        : state.methods.find((m) => m.id === id)?.name || t("Unknown"),
+    accountName = (id?: string) =>
+      state.accounts.find((a) => a.id === id)?.name || "—",
+    dateText = (d: string) =>
+      new Intl.DateTimeFormat(lang === "ar" ? "ar-EG" : "en-GB", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+        timeZone: "UTC",
+      }).format(new Date(d + "T12:00:00Z")),
+    labels = allLabels(state),
+    filterCount = activeFilterCount(filters);
+  const change = (now: number, before: number, goodWhenUp: boolean) => {
+    const d = delta(now, before);
+    if (d === null)
+      return <small className="delta neutral">{t("No prior data")}</small>;
+    const up = d > 0,
+      good = d === 0 || up === goodWhenUp;
+    return (
+      <small
+        className={"delta " + (good ? "good" : "bad")}
+        title={`${t("Previous period")}: ${dateText(prior.from)} – ${dateText(prior.to)}`}
+      >
+        <bdi>
+          {up ? "▲" : d < 0 ? "▼" : "•"}{" "}
+          {new Intl.NumberFormat(lang === "ar" ? "ar-EG" : "en", {
+            maximumFractionDigits: 1,
+          }).format(Math.abs(d))}
+          %
+        </bdi>{" "}
+        {t("vs previous period")}
+      </small>
     );
+  };
   const breakdown = state.categories
     .filter((c) => c.type === "expense" && !c.parentId)
     .map((c) => ({ ...c, used: categoryUsage(state, c.id, from, to) }))
@@ -881,6 +972,11 @@ export function MoneyApp() {
                     <div className="metric-value">
                       <bdi>{fmt(value as number)}</bdi>
                     </div>
+                    {name === "Income"
+                      ? change(total.income, previous.income, true)
+                      : name === "Expenses"
+                        ? change(total.expenses, previous.expenses, false)
+                        : change(total.flow, previous.flow, true)}
                     <div className="metric-bottom">
                       <small>
                         {lang === "ar"
@@ -900,6 +996,23 @@ export function MoneyApp() {
                   </button>
                 ))}
               </div>
+              {pending.count > 0 && (
+                <button
+                  className="notice pending-notice"
+                  onClick={() => go("transactions", { status: "pending" })}
+                >
+                  <Icon name="pending" size={18} />
+                  <span>
+                    <strong>
+                      {pending.count} {t("pending records")}
+                    </strong>{" "}
+                    · {t("Income")} <bdi>{fmt(pending.income)}</bdi> ·{" "}
+                    {t("Net expenses")} <bdi>{fmt(pending.expenses)}</bdi> —{" "}
+                    {t("not included in the totals above until posted.")}
+                  </span>
+                  <Icon name="arrow" size={15} />
+                </button>
+              )}
               <div className="dashboard-grid">
                 <section className="panel flow-panel">
                   <div className="panel-heading">
@@ -1058,6 +1171,120 @@ export function MoneyApp() {
                   </button>
                 )}
               </div>
+              <div className="insight-grid">
+                {(
+                  [
+                    [
+                      "Income sources",
+                      sources.map((x) => ({
+                        key: x.id,
+                        label: catName(x.id),
+                        amount: x.amount,
+                        color: state.categories.find((c) => c.id === x.id)
+                          ?.color,
+                        open: () =>
+                          go("transactions", {
+                            type: "income",
+                            category: x.id,
+                          }),
+                      })),
+                      total.income,
+                    ],
+                    [
+                      "Spending by payment method",
+                      methods.map((x) => ({
+                        key: x.id,
+                        label: methodName(x.id),
+                        amount: x.amount,
+                        color: undefined,
+                        open: () => go("transactions", { method: x.id }),
+                      })),
+                      total.expenses,
+                    ],
+                  ] as const
+                ).map(([heading, items, whole]) => (
+                  <section className="panel insight-panel" key={heading}>
+                    <h2>{t(heading)}</h2>
+                    {items.length ? (
+                      <ul className="bar-list">
+                        {items.map((x) => (
+                          <li key={x.key}>
+                            <button onClick={x.open}>
+                              <span className="bar-label">
+                                <span>{x.label}</span>
+                                <strong>
+                                  <bdi>{fmt(x.amount)}</bdi>
+                                </strong>
+                              </span>
+                              <span className="meter" aria-hidden="true">
+                                <i
+                                  style={{
+                                    inlineSize:
+                                      Math.max(
+                                        2,
+                                        Math.min(
+                                          100,
+                                          whole > 0
+                                            ? (x.amount * 100) / whole
+                                            : 0,
+                                        ),
+                                      ) + "%",
+                                    background: x.color,
+                                  }}
+                                />
+                              </span>
+                              <small className="muted">
+                                {whole > 0
+                                  ? Math.round((x.amount * 100) / whole)
+                                  : 0}
+                                %
+                              </small>
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="muted">
+                        {t("Nothing posted in this period.")}
+                      </p>
+                    )}
+                  </section>
+                ))}
+                <section className="panel insight-panel">
+                  <h2>{t("Largest expenses")}</h2>
+                  {largest.length ? (
+                    <ol className="bar-list">
+                      {largest.map((x) => (
+                        <li key={x.id}>
+                          <button
+                            onClick={() => {
+                              setEditing(x);
+                              setModal("detail");
+                            }}
+                          >
+                            <span className="bar-label">
+                              <span>
+                                {x.payee || catName(x.categoryId)}
+                                <small className="muted">
+                                  {" "}
+                                  · {catName(x.categoryId)} · {dateText(x.date)}
+                                </small>
+                              </span>
+                              <strong>
+                                <bdi>{fmt(x.amount)}</bdi>
+                              </strong>
+                            </span>
+                          </button>
+                        </li>
+                      ))}
+                    </ol>
+                  ) : (
+                    <p className="muted">
+                      {t("Nothing posted in this period.")}
+                    </p>
+                  )}
+                </section>
+              </div>
               <div className="dashboard-grid lower-grid">
                 <section className="panel recent-panel">
                   <div className="panel-heading">
@@ -1077,8 +1304,8 @@ export function MoneyApp() {
                       <Icon name="arrow" size={15} />
                     </button>
                   </div>
-                  {transactions.slice(0, 5).map(row)}
-                  {!transactions.length && (
+                  {recent.slice(0, 5).map(row)}
+                  {!recent.length && (
                     <Empty
                       title={t("No transactions yet")}
                       text={t("Add your first transaction to get started.")}
@@ -1159,14 +1386,14 @@ export function MoneyApp() {
                           ? "ابحث في المعاملات…"
                           : "Search transactions…"
                       }
-                      value={search}
-                      onChange={(e) => setSearch(e.target.value)}
+                      value={filters.q}
+                      onChange={(e) => setFilter({ q: e.target.value })}
                     />
                   </div>
                   <select
                     aria-label={t("Type")}
-                    value={type}
-                    onChange={(e) => setType(e.target.value)}
+                    value={filters.type}
+                    onChange={(e) => setFilter({ type: e.target.value })}
                   >
                     <option value="all">{t("All types")}</option>
                     {[
@@ -1184,8 +1411,8 @@ export function MoneyApp() {
                   </select>
                   <select
                     aria-label={t("Account")}
-                    value={accountFilter}
-                    onChange={(e) => setAccountFilter(e.target.value)}
+                    value={filters.account}
+                    onChange={(e) => setFilter({ account: e.target.value })}
                   >
                     <option value="all">{t("All accounts")}</option>
                     {state.accounts.map((a) => (
@@ -1197,21 +1424,66 @@ export function MoneyApp() {
                   </select>
                   <select
                     aria-label={t("Category")}
-                    value={categoryFilter}
-                    onChange={(e) => setCategoryFilter(e.target.value)}
+                    value={filters.category}
+                    onChange={(e) => setFilter({ category: e.target.value })}
                   >
                     <option value="all">{t("All categories")}</option>
-                    {state.categories.map((c) => (
-                      <option value={c.id} key={c.id}>
-                        {c.parentId ? "↳ " : ""}
-                        {catName(c.id)}
+                    <option value="uncategorized">
+                      {t("Uncategorized (both trees)")}
+                    </option>
+                    {(["expense", "income"] as const).map((kind) => (
+                      <optgroup
+                        key={kind}
+                        label={t(kind === "income" ? "Income" : "Expenses")}
+                      >
+                        {state.categories
+                          .filter((c) => c.type === kind && !c.parentId)
+                          .flatMap((c) => [
+                            c,
+                            ...state.categories.filter(
+                              (x) => x.parentId === c.id,
+                            ),
+                          ])
+                          .map((c) => (
+                            <option value={c.id} key={c.id}>
+                              {c.parentId ? "  ↳ " : ""}
+                              {catName(c.id)}
+                              {c.archived ? " · " + t("Archived") : ""}
+                            </option>
+                          ))}
+                      </optgroup>
+                    ))}
+                  </select>
+                  <select
+                    aria-label={t("Payment method")}
+                    value={filters.method}
+                    onChange={(e) => setFilter({ method: e.target.value })}
+                  >
+                    <option value="all">{t("All payment methods")}</option>
+                    <option value="none">{t("No payment method")}</option>
+                    {state.methods.map((m) => (
+                      <option value={m.id} key={m.id}>
+                        {m.name} · {accountName(m.accountId)}
+                        {m.archived ? " · " + t("Archived") : ""}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    aria-label={t("Label")}
+                    value={filters.label}
+                    onChange={(e) => setFilter({ label: e.target.value })}
+                  >
+                    <option value="all">{t("All labels")}</option>
+                    {labels.map((l) => (
+                      <option value={l} key={l}>
+                        {l}
                       </option>
                     ))}
                   </select>
                   <select
                     aria-label={t("Status")}
-                    value={status}
-                    onChange={(e) => setStatus(e.target.value)}
+                    value={filters.status}
+                    onChange={(e) => setFilter({ status: e.target.value })}
                   >
                     {[
                       ["all", "All statuses"],
@@ -1224,7 +1496,61 @@ export function MoneyApp() {
                       </option>
                     ))}
                   </select>
+                  <label className="range-field">
+                    {t("Min amount")}
+                    <input
+                      inputMode="decimal"
+                      value={filters.min}
+                      onChange={(e) => setFilter({ min: e.target.value })}
+                      placeholder="0.00"
+                    />
+                  </label>
+                  <label className="range-field">
+                    {t("Max amount")}
+                    <input
+                      inputMode="decimal"
+                      value={filters.max}
+                      onChange={(e) => setFilter({ max: e.target.value })}
+                      placeholder="0.00"
+                    />
+                  </label>
+                  <select
+                    aria-label={t("Sort")}
+                    value={filters.sort}
+                    onChange={(e) =>
+                      setFilter({
+                        sort: e.target.value as LedgerFilters["sort"],
+                      })
+                    }
+                  >
+                    {[
+                      ["date-desc", "Newest first"],
+                      ["date-asc", "Oldest first"],
+                      ["amount-desc", "Largest amount"],
+                      ["amount-asc", "Smallest amount"],
+                    ].map(([v, n]) => (
+                      <option key={v} value={v}>
+                        {t(n)}
+                      </option>
+                    ))}
+                  </select>
+                  {filterCount > 0 && (
+                    <button
+                      className="text-button"
+                      onClick={() =>
+                        setFilters({ ...NO_FILTERS, sort: filters.sort })
+                      }
+                    >
+                      <Icon name="close" size={14} />
+                      {t("Clear filters")} ({filterCount})
+                    </button>
+                  )}
                 </div>
+                <p className="muted range-caption">
+                  <Icon name="filter" size={14} /> {dateText(from)} –{" "}
+                  {dateText(to)}
+                  {filters.status === "trash" && " · " + t("Showing trash")}
+                </p>
                 <div className="ledger-header">
                   <span>{t("Transactions")}</span>
                   <span>{t("Date")}</span>
@@ -1236,11 +1562,8 @@ export function MoneyApp() {
                     title={t("No matching transactions")}
                     text={t("Try another search or clear your filters.")}
                     action={() => {
-                      setSearch("");
-                      setType("all");
-                      setAccountFilter("all");
-                      setCategoryFilter("all");
-                      setStatus("all");
+                      setFilters(NO_FILTERS);
+                      if (period !== "year") setPeriod("year");
                     }}
                     button={t("Clear filters")}
                   />
@@ -1286,73 +1609,239 @@ export function MoneyApp() {
               </div>
               <div className="section-title">
                 <h2>{t("Accounts & payment methods")}</h2>
-                <button
-                  className="button primary"
-                  onClick={() => setModal("account")}
-                >
-                  <Icon name="plus" size={16} />
-                  {t("New account")}
-                </button>
+                <div className="card-actions">
+                  <button
+                    className="button"
+                    onClick={() => {
+                      setTarget("");
+                      setModal("method");
+                    }}
+                    disabled={!activeAccounts.length}
+                  >
+                    <Icon name="card" size={16} />
+                    {t("Add payment method")}
+                  </button>
+                  <button
+                    className="button primary"
+                    onClick={() => {
+                      setTarget("");
+                      setModal("account");
+                    }}
+                  >
+                    <Icon name="plus" size={16} />
+                    {t("New account")}
+                  </button>
+                </div>
               </div>
+              {!state.accounts.length && (
+                <Empty
+                  title={t("No accounts yet")}
+                  text={t(
+                    "Add the cash, bank, card or e-wallet accounts you use.",
+                  )}
+                  action={() => setModal("account")}
+                  button={t("New account")}
+                />
+              )}
               <div className="entity-grid">
-                {state.accounts.map((a) => (
-                  <article className="panel entity-card" key={a.id}>
-                    <div className="entity-title">
-                      <span
-                        className="category-icon"
-                        style={{ color: a.color, background: a.color + "15" }}
+                {[
+                  ...activeAccounts,
+                  ...state.accounts.filter((a) => a.archived),
+                ].map((a, index) => {
+                  const own = state.methods.filter((m) => m.accountId === a.id);
+                  return (
+                    <article
+                      className={
+                        "panel entity-card" + (a.archived ? " is-archived" : "")
+                      }
+                      key={a.id}
+                    >
+                      <div className="entity-title">
+                        <span
+                          className="category-icon"
+                          style={{ color: a.color, background: a.color + "15" }}
+                        >
+                          <Icon name={a.icon} size={25} />
+                        </span>
+                        <span className="pill">
+                          {a.archived
+                            ? t("Archived")
+                            : a.type === "credit"
+                              ? t("Liability")
+                              : t("Asset") + " · " + t(title(a.type))}
+                        </span>
+                      </div>
+                      <h2>{a.name}</h2>
+                      <div className="metric-value">
+                        <bdi>
+                          {fmt(
+                            a.type === "credit"
+                              ? -balance(state, a)
+                              : balance(state, a),
+                          )}
+                        </bdi>
+                      </div>
+                      <small className="muted">
+                        {a.type === "credit"
+                          ? t("Amount owed")
+                          : t("Current balance")}
+                      </small>
+                      <ul
+                        className="method-list"
+                        aria-label={t("Payment methods")}
                       >
-                        <Icon name={a.icon} size={25} />
-                      </span>
-                      <span className="pill">
-                        {t(a.archived ? "Archived" : title(a.type))}
-                      </span>
-                    </div>
-                    <h2>{a.name}</h2>
-                    <div className="metric-value">
-                      {fmt(
-                        a.type === "credit"
-                          ? -balance(state, a)
-                          : balance(state, a),
-                      )}
-                    </div>
-                    <p className="muted">
-                      {state.methods
-                        .filter((m) => m.accountId === a.id)
-                        .map((m) => m.name)
-                        .join(" · ")}
-                    </p>
-                    <div className="card-actions">
-                      <button
-                        className="text-button"
-                        onClick={() => go("transactions", { account: a.id })}
-                      >
-                        {t("Transactions")}
-                        <Icon name="arrow" size={14} />
-                      </button>
-                      <button
-                        className="icon-button"
-                        aria-label={t("Archive")}
-                        onClick={() =>
-                          act("archiveAccount", { id: a.id }, false)
-                        }
-                      >
-                        <Icon name="pause" size={16} />
-                      </button>
-                    </div>
-                  </article>
-                ))}
+                        {own.map((m) => (
+                          <li
+                            key={m.id}
+                            className={m.archived ? "is-archived" : ""}
+                          >
+                            <Icon
+                              name={
+                                m.type === "cash"
+                                  ? "cash"
+                                  : m.type === "wallet"
+                                    ? "phone"
+                                    : "card"
+                              }
+                              size={15}
+                            />
+                            <span>
+                              {m.name}
+                              {m.archived && (
+                                <small className="muted">
+                                  {" "}
+                                  · {t("Archived")}
+                                </small>
+                              )}
+                            </span>
+                            <button
+                              className="icon-button small"
+                              aria-label={t("Edit") + " " + m.name}
+                              onClick={() => {
+                                setTarget(m.id);
+                                setModal("method");
+                              }}
+                            >
+                              <Icon name="edit" size={14} />
+                            </button>
+                            <button
+                              className="icon-button small"
+                              aria-label={
+                                t(m.archived ? "Restore" : "Archive") +
+                                " " +
+                                m.name
+                              }
+                              onClick={() =>
+                                act("archiveMethod", { id: m.id }, false)
+                              }
+                            >
+                              <Icon
+                                name={m.archived ? "restore" : "archive"}
+                                size={14}
+                              />
+                            </button>
+                          </li>
+                        ))}
+                        {!own.length && (
+                          <li className="muted">{t("No payment methods")}</li>
+                        )}
+                      </ul>
+                      <div className="card-actions wrap">
+                        <button
+                          className="text-button"
+                          onClick={() => go("transactions", { account: a.id })}
+                        >
+                          {t("Register")}
+                          <Icon name="arrow" size={14} />
+                        </button>
+                        {!a.archived && (
+                          <>
+                            <button
+                              className="icon-button"
+                              aria-label={t("Adjust balance") + " " + a.name}
+                              title={t("Adjust balance")}
+                              onClick={() => {
+                                setTarget(a.id);
+                                setModal("adjust");
+                              }}
+                            >
+                              <Icon name="adjustment" size={16} />
+                            </button>
+                            <button
+                              className="icon-button"
+                              aria-label={t("Edit") + " " + a.name}
+                              title={t("Edit")}
+                              onClick={() => {
+                                setTarget(a.id);
+                                setModal("account");
+                              }}
+                            >
+                              <Icon name="edit" size={16} />
+                            </button>
+                            <button
+                              className="icon-button"
+                              aria-label={t("Move up") + " " + a.name}
+                              title={t("Move up")}
+                              disabled={index === 0}
+                              onClick={() =>
+                                act(
+                                  "moveAccount",
+                                  { id: a.id, direction: -1 },
+                                  false,
+                                )
+                              }
+                            >
+                              <Icon name="up" size={16} />
+                            </button>
+                            <button
+                              className="icon-button"
+                              aria-label={t("Move down") + " " + a.name}
+                              title={t("Move down")}
+                              disabled={index === activeAccounts.length - 1}
+                              onClick={() =>
+                                act(
+                                  "moveAccount",
+                                  { id: a.id, direction: 1 },
+                                  false,
+                                )
+                              }
+                            >
+                              <Icon name="down" size={16} />
+                            </button>
+                          </>
+                        )}
+                        <button
+                          className="icon-button"
+                          aria-label={
+                            t(a.archived ? "Restore" : "Archive") + " " + a.name
+                          }
+                          title={t(a.archived ? "Restore" : "Archive")}
+                          onClick={() =>
+                            act("archiveAccount", { id: a.id }, false)
+                          }
+                        >
+                          <Icon
+                            name={a.archived ? "restore" : "archive"}
+                            size={16}
+                          />
+                        </button>
+                      </div>
+                    </article>
+                  );
+                })}
               </div>
             </>
           )}
           {view === "categories" && (
             <>
               <div className="section-title">
-                <div className="tabs">
-                  {["expense", "income"].map((v) => (
+                <div className="tabs" role="tablist">
+                  {(["expense", "income"] as const).map((v) => (
                     <button
-                      className={type === v ? "active" : ""}
-                      onClick={() => setType(v)}
+                      role="tab"
+                      aria-selected={catTab === v}
+                      className={catTab === v ? "active" : ""}
+                      onClick={() => setCatTab(v)}
                       key={v}
                     >
                       {t(v === "income" ? "Income" : "Expenses")}
@@ -1361,52 +1850,174 @@ export function MoneyApp() {
                 </div>
                 <button
                   className="button primary"
-                  onClick={() => setModal("category")}
+                  onClick={() => {
+                    setTarget("");
+                    setModal("category");
+                  }}
                 >
                   <Icon name="plus" size={16} />
                   {t("New category")}
                 </button>
               </div>
-              <div className="entity-grid">
+              <ul
+                className="category-tree"
+                aria-label={t(catTab === "income" ? "Income" : "Expenses")}
+              >
                 {state.categories
-                  .filter(
-                    (c) =>
-                      c.type === (type === "income" ? "income" : "expense"),
-                  )
-                  .map((c) => (
-                    <article
-                      className={
-                        "panel category-card " +
-                        (c.parentId ? "child-category" : "")
-                      }
-                      key={c.id}
-                    >
-                      <span
-                        className="category-icon"
-                        style={{ color: c.color, background: c.color + "18" }}
-                      >
-                        <Icon name={c.icon} />
-                      </span>
-                      <div>
-                        <h3>{catName(c.id)}</h3>
-                        <small className="muted">
-                          {c.parentId
-                            ? catName(c.parentId)
-                            : t(c.archived ? "Archived" : "Active")}
-                        </small>
-                      </div>
-                      <button
-                        className="icon-button"
-                        aria-label={t("Archive")}
-                        onClick={() =>
-                          act("archiveCategory", { id: c.id }, false)
+                  .filter((c) => c.type === catTab && !c.parentId)
+                  .flatMap((p) => [
+                    p,
+                    ...state.categories.filter((c) => c.parentId === p.id),
+                  ])
+                  .map((c) => {
+                    const siblings = state.categories.filter(
+                      (o) => o.type === c.type && o.parentId === c.parentId,
+                    );
+                    const pos = siblings.findIndex((o) => o.id === c.id);
+                    const system = SYSTEM_CATEGORIES.includes(c.id);
+                    const ruleUse = state.rules.filter(
+                      (r) => r.categoryId === c.id && !r.paused,
+                    ).length;
+                    const records = state.transactions.filter(
+                      (x) => x.categoryId === c.id,
+                    ).length;
+                    return (
+                      <li
+                        className={
+                          "panel category-card" +
+                          (c.parentId ? " child-category" : "") +
+                          (c.archived ? " is-archived" : "")
                         }
+                        key={c.id}
                       >
-                        <Icon name="pause" size={16} />
-                      </button>
-                    </article>
-                  ))}
-              </div>
+                        <span
+                          className="category-icon"
+                          style={{ color: c.color, background: c.color + "18" }}
+                        >
+                          <Icon name={c.icon} />
+                        </span>
+                        <div className="category-text">
+                          <h3>
+                            <bdi>{catName(c.id)}</bdi>
+                          </h3>
+                          <small className="muted">
+                            {c.archived ? t("Archived") + " · " : ""}
+                            {records} {t("records")}
+                            {ruleUse > 0 &&
+                              ` · ${ruleUse} ${t("active recurring rules")}`}
+                            {system && " · " + t("Always available")}
+                          </small>
+                        </div>
+                        <div className="row-actions">
+                          <button
+                            className="icon-button"
+                            aria-label={t("Show records") + " " + catName(c.id)}
+                            title={t("Show records")}
+                            onClick={() =>
+                              go("transactions", { category: c.id })
+                            }
+                          >
+                            <Icon name="transactions" size={16} />
+                          </button>
+                          {!c.archived && (
+                            <>
+                              <button
+                                className="icon-button"
+                                aria-label={t("Edit") + " " + catName(c.id)}
+                                title={t("Edit")}
+                                onClick={() => {
+                                  setTarget(c.id);
+                                  setModal("category");
+                                }}
+                              >
+                                <Icon name="edit" size={16} />
+                              </button>
+                              <button
+                                className="icon-button"
+                                aria-label={t("Move up") + " " + catName(c.id)}
+                                title={t("Move up")}
+                                disabled={pos === 0}
+                                onClick={() =>
+                                  act(
+                                    "moveCategory",
+                                    { id: c.id, direction: -1 },
+                                    false,
+                                  )
+                                }
+                              >
+                                <Icon name="up" size={16} />
+                              </button>
+                              <button
+                                className="icon-button"
+                                aria-label={
+                                  t("Move down") + " " + catName(c.id)
+                                }
+                                title={t("Move down")}
+                                disabled={pos === siblings.length - 1}
+                                onClick={() =>
+                                  act(
+                                    "moveCategory",
+                                    { id: c.id, direction: 1 },
+                                    false,
+                                  )
+                                }
+                              >
+                                <Icon name="down" size={16} />
+                              </button>
+                            </>
+                          )}
+                          {!system && (
+                            <>
+                              {!c.archived && records > 0 && (
+                                <button
+                                  className="icon-button"
+                                  aria-label={
+                                    t("Move records and archive") +
+                                    " " +
+                                    catName(c.id)
+                                  }
+                                  title={t("Move records and archive")}
+                                  onClick={() => {
+                                    setTarget(c.id);
+                                    setModal("reassign");
+                                  }}
+                                >
+                                  <Icon name="transfer" size={16} />
+                                </button>
+                              )}
+                              <button
+                                className="icon-button"
+                                aria-label={
+                                  t(c.archived ? "Restore" : "Archive") +
+                                  " " +
+                                  catName(c.id)
+                                }
+                                title={
+                                  ruleUse && !c.archived
+                                    ? t("Pause its recurring rules first")
+                                    : t(c.archived ? "Restore" : "Archive")
+                                }
+                                onClick={() =>
+                                  act("archiveCategory", { id: c.id }, false)
+                                }
+                              >
+                                <Icon
+                                  name={c.archived ? "restore" : "archive"}
+                                  size={16}
+                                />
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      </li>
+                    );
+                  })}
+              </ul>
+              <p className="muted">
+                {t(
+                  "Archived categories stay in reports and past records, but can no longer be chosen for new ones.",
+                )}
+              </p>
             </>
           )}
           {view === "plan" && (
@@ -2010,6 +2621,15 @@ export function MoneyApp() {
                   )}
                 </div>
               </div>
+              {mode === "server" ? (
+                <SecuritySettings t={t} lang={lang} google={google} />
+              ) : (
+                <p className="muted">
+                  {t(
+                    "Password, devices, sign-in methods and account deletion are available after you sign in.",
+                  )}
+                </p>
+              )}
             </section>
           )}
           <footer className="app-footer">
@@ -2062,6 +2682,20 @@ export function MoneyApp() {
         <div role="status" className="toast">
           <Icon name="check" size={18} />
           {toast}
+          {undo && (
+            <button
+              className="toast-action"
+              onClick={() => {
+                const u = undo;
+                setUndo(null);
+                setToast("");
+                act(u.action, { id: u.id }, false);
+              }}
+            >
+              <Icon name="undo" size={15} />
+              {t("Undo")}
+            </button>
+          )}
         </div>
       )}
       {error && !modal && (
@@ -2086,16 +2720,28 @@ export function MoneyApp() {
               : modal === "detail"
                 ? "Transaction details"
                 : modal === "account"
-                  ? "New account"
+                  ? target
+                    ? "Edit account"
+                    : "New account"
                   : modal === "category"
-                    ? "New category"
-                    : modal === "budget"
-                      ? "New budget"
-                      : modal === "rule"
-                        ? "New recurring record"
-                        : modal === "onboarding"
-                          ? "Welcome to your workspace"
-                          : "Google Drive",
+                    ? target
+                      ? "Edit category"
+                      : "New category"
+                    : modal === "method"
+                      ? target
+                        ? "Edit payment method"
+                        : "Add payment method"
+                      : modal === "adjust"
+                        ? "Adjust balance"
+                        : modal === "reassign"
+                          ? "Move records and archive"
+                          : modal === "budget"
+                            ? "New budget"
+                            : modal === "rule"
+                              ? "New recurring record"
+                              : modal === "onboarding"
+                                ? "Welcome to your workspace"
+                                : "Google Drive",
           )}
           onClose={() => setModal(null)}
         >
@@ -2125,7 +2771,29 @@ export function MoneyApp() {
                       state.accounts.find((a) => a.id === editing.accountId)
                         ?.name,
                     ],
-                    [t("Category"), catName(editing.categoryId)],
+                    ...(editing.type === "transfer"
+                      ? [[t("To account"), accountName(editing.toAccountId)]]
+                      : editing.type === "adjustment" ||
+                          editing.type === "opening"
+                        ? [
+                            [
+                              t("Balance change"),
+                              t(
+                                editing.type === "opening"
+                                  ? "Opening balance"
+                                  : editing.direction === "decrease"
+                                    ? "Decrease"
+                                    : "Increase",
+                              ),
+                            ],
+                          ]
+                        : [[t("Category"), catName(editing.categoryId)]]),
+                    [
+                      t("Payment method"),
+                      editing.paymentMethodId
+                        ? methodName(editing.paymentMethodId)
+                        : "—",
+                    ],
                     [t("Status"), t(title(editing.status))],
                     [t("Notes"), editing.notes || "—"],
                     [t("Labels"), editing.labels.join(", ") || "—"],
@@ -2137,27 +2805,35 @@ export function MoneyApp() {
                   ))}
                 </dl>
                 <div className="detail-actions">
-                  {!editing.trashed && (
-                    <>
-                      <button
-                        className="button"
-                        onClick={() => setModal("transaction")}
-                      >
-                        <Icon name="edit" size={17} />
-                        {t("Edit")}
-                      </button>
-                      <button
-                        className="button"
-                        onClick={() => {
-                          setEditing({ ...editing, id: "", version: 1 });
-                          setModal("transaction");
-                        }}
-                      >
-                        <Icon name="copy" size={17} />
-                        {t("Duplicate")}
-                      </button>
-                    </>
+                  {["opening", "adjustment"].includes(editing.type) && (
+                    <p className="muted">
+                      {t(
+                        "Balance corrections are not edited in place. Move this one to trash and record a new adjustment from Accounts.",
+                      )}
+                    </p>
                   )}
+                  {!editing.trashed &&
+                    !["opening", "adjustment"].includes(editing.type) && (
+                      <>
+                        <button
+                          className="button"
+                          onClick={() => setModal("transaction")}
+                        >
+                          <Icon name="edit" size={17} />
+                          {t("Edit")}
+                        </button>
+                        <button
+                          className="button"
+                          onClick={() => {
+                            setEditing({ ...editing, id: "", version: 1 });
+                            setModal("transaction");
+                          }}
+                        >
+                          <Icon name="copy" size={17} />
+                          {t("Duplicate")}
+                        </button>
+                      </>
+                    )}
                   <button
                     className="button danger"
                     disabled={busy}
@@ -2173,7 +2849,58 @@ export function MoneyApp() {
                 </div>
               </div>
             )}
-            {["account", "category", "budget", "rule"].includes(modal) && (
+            {modal === "account" && (
+              <AccountForm
+                key={target}
+                state={state}
+                id={target || undefined}
+                t={t}
+                busy={busy}
+                submit={(data) => act("account", data)}
+              />
+            )}
+            {modal === "category" && (
+              <CategoryForm
+                key={target}
+                state={state}
+                id={target || undefined}
+                type={catTab}
+                t={t}
+                busy={busy}
+                submit={(data) => act("category", data)}
+              />
+            )}
+            {modal === "method" && (
+              <MethodForm
+                key={target}
+                state={state}
+                id={target || undefined}
+                accountId={activeAccounts[0]?.id}
+                t={t}
+                busy={busy}
+                submit={(data) => act("method", data)}
+              />
+            )}
+            {modal === "adjust" && target && (
+              <AdjustForm
+                state={state}
+                id={target}
+                t={t}
+                fmt={fmt}
+                busy={busy}
+                submit={(data) => act("adjustBalance", data)}
+              />
+            )}
+            {modal === "reassign" && target && (
+              <ReassignForm
+                state={state}
+                id={target}
+                t={t}
+                busy={busy}
+                submit={(data) => act("reassignCategory", data)}
+              />
+            )}
+            {["budget", "rule"].includes(modal) && (
               <EntityForm
                 kind={modal}
                 state={state}
@@ -2524,7 +3251,11 @@ function TransactionForm({
           >
             <option value="">—</option>
             {state.methods
-              .filter((m) => m.accountId === account)
+              .filter(
+                (m) =>
+                  m.accountId === account &&
+                  (!m.archived || m.id === existing?.paymentMethodId),
+              )
               .map((m) => (
                 <option key={m.id} value={m.id}>
                   {m.name}

@@ -3,7 +3,7 @@
 | Milestone                 | Priority | Status      | Evidence / next gate                                                                                                                   |
 | ------------------------- | -------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | M0 Foundations            | P0       | Verified    | M0-DELIVERY.md; build/types/17 tests; server browser fixture; 20 overview accessibility/viewport cases.                                |
-| M1 Everyday tracking      | P0       | In progress | Core flows work locally. Finish per-ID gaps, linking, sessions/deletion, dashboard/filter/category/account UI and live auth providers. |
+| M1 Everyday tracking      | P0       | In progress | ACC-01/CAT-01 verified locally; LED-01/LED-02/DASH-01/CFG-01 implemented; ONB-01 review and Google/SMTP provider checks (AUTH-01) open. |
 | M2 Planning               | P0       | In progress | Core dates/retries, budgets and upcoming view implemented. Finish editor/actions and true concurrent worker scenarios.                 |
 | M3 Portability and launch | P0       | In progress | Local encrypted backup, authenticated atomic restore and recovery snapshots tested. Drive services and real deployment remain open.    |
 | M4 Competitive features   | P1       | Planned     | REP-01, IMP-01, LED-03, PLAN-02, UX-01.                                                                                                |

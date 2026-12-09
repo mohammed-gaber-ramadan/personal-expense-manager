@@ -13,3 +13,11 @@ Rules retain their original start day. Each occurrence identity is `(rule_id,ori
 Portable objects: preferences, accounts, methods, category names/icons/colors/hierarchy, transactions and entries, inline labels, rules, occurrences, budgets and download history. Excluded: user identity, passwords, sessions, OAuth tokens, deployment keys, audit history, operational schedules/jobs. Future receipt, FX and reconciliation data must extend the format before release.
 
 Known architecture limit: projections are rebuilt for each aggregate write. This is simple and atomic for M0 but requires incremental writes and measured large-dataset persistence before public launch. The 10,000-record core calculation test does not establish 10,000-record server-write performance.
+
+## Session 2 additions (no SQL migration needed; stored in the workspace document and its projections)
+
+- `Transaction.direction` (`increase` | `decrease`): required for `adjustment` records, removed from every other type. Entries stay balanced against `system:adjustment`; adjustments, like openings and transfers, never count as income or expenses.
+- `PaymentMethod.archived`: archived methods stay on historical records and in filters but are refused for new ones. Method types: cash, debit, credit, transfer, wallet, custom. Credit methods belong only to credit-card liability accounts; cash methods only to cash accounts.
+- Category `uncategorized-income`: the income tree's protected Uncategorized, added by `upgradeState` to existing workspaces, demo data and restored archives; `uncategorized` and `uncategorized-income` cannot be archived.
+- Display order of accounts and categories is the stored array order (changed by `moveAccount` / `moveCategory`, which only swap visible siblings).
+- `reassignCategory` moves transactions, recurring rules and budgets to an active category of the same type, then archives the source; when both categories have a budget for the same month, the target's budget is kept.

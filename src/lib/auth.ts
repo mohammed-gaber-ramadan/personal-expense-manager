@@ -1,5 +1,5 @@
 import { betterAuth } from "better-auth";
-import { db } from "./db";
+import { db, deleteWorkspaceData } from "./db";
 import { mkdirSync, writeFileSync } from "node:fs";
 import nodemailer from "nodemailer";
 import { randomBytes } from "node:crypto";
@@ -70,6 +70,17 @@ function createAuth() {
         enabled: true,
         trustedProviders: [],
         allowDifferentEmails: false,
+        // AUTH-01: a Google sign-in never silently joins an existing email account;
+        // linking happens only from Settings while signed in, after confirmation.
+        disableImplicitLinking: true,
+      },
+    },
+    user: {
+      deleteUser: {
+        enabled: true,
+        beforeDelete: async (user) => {
+          deleteWorkspaceData(user.id);
+        },
       },
     },
     session: {

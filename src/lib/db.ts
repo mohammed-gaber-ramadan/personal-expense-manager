@@ -3,6 +3,7 @@ import { mkdirSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { emptyState } from "./demo";
 import type { State } from "./model";
+import { upgradeState } from "./finance";
 class AppDatabase extends DatabaseSync {
   pragma(sql: string) {
     this.exec("PRAGMA " + sql);
@@ -73,13 +74,13 @@ export function workspace(userId: string, name: string) {
       .prepare("SELECT id,data FROM workspace WHERE user_id=?")
       .get(userId) as { id: string; data: string };
   }
-  return { id: row.id, state: JSON.parse(row.data) as State };
+  return { id: row.id, state: upgradeState(JSON.parse(row.data) as State) };
 }
 export function readWorkspace(id: string) {
   const r = db().prepare("SELECT data FROM workspace WHERE id=?").get(id) as
     { data: string } | undefined;
   if (!r) throw Error("Workspace not found.");
-  return JSON.parse(r.data) as State;
+  return upgradeState(JSON.parse(r.data) as State);
 }
 export function persist(id: string, state: State, expected: number) {
   const d = db();
@@ -159,6 +160,39 @@ export function persist(id: string, state: State, expected: number) {
   d.prepare(
     "UPDATE workspace SET data=?,revision=?,updated_at=? WHERE id=?",
   ).run(JSON.stringify(state), state.revision, new Date().toISOString(), id);
+}
+/**
+ * CFG-01 / REL-01: remove every server copy of a user's workspace (records, schedules, backup jobs,
+ * Drive credentials, restore snapshots) in one transaction, children first so foreign keys hold.
+ * Files already in the user's own Google Drive or downloaded archives are outside the server's reach.
+ */
+export function deleteWorkspaceData(userId: string) {
+  const d = db();
+  const row = d
+    .prepare("SELECT id FROM workspace WHERE user_id=?")
+    .get(userId) as { id: string } | undefined;
+  if (!row) return 0;
+  d.transaction(() => {
+    for (const table of [
+      "ledger_entry",
+      "ledger_transaction",
+      "payment_method",
+      "recurrence_occurrence",
+      "recurrence_rule",
+      "budget",
+      "category",
+      "finance_account",
+      "backup_job",
+      "backup_schedule",
+      "integration",
+      "restore_snapshot",
+      "idempotency",
+      "audit_event",
+    ])
+      d.prepare(`DELETE FROM ${table} WHERE workspace_id=?`).run(row.id);
+    d.prepare("DELETE FROM workspace WHERE id=?").run(row.id);
+  })();
+  return 1;
 }
 export function mutate(
   id: string,

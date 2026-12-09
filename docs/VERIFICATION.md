@@ -24,3 +24,18 @@ Craft Anything rebuild_check passes the build but its native-app screenshot clas
 ## Open launch coverage
 
 All remaining M1/M2/M3 per-ID acceptance; complete translation/key-screen accessibility and keyboard/screen-reader review; true concurrent-process recurrence race/restart; complete account/session/deletion workflows; real Google sign-in and separate Drive consent; Drive service/scheduler/retention; real SMTP inbox; browser-closed cloud backup and clean production recovery; real-device Safari/Chrome; heavy write/dashboard benchmarks; human usability test. None is claimed verified.
+
+# Session 2 — December 9, 2026 (M1 management, filters, overview, security)
+
+Passed locally (Windows x64, Node v24.20.0, Edge via Playwright; synthetic data only):
+
+- `npm run typecheck`, `npm run format:check`, `npm run build` (Next 16.5.1).
+- `npm test`: 24 tests (7 new in `tests/m1-management.test.ts` for ACC-01, CAT-01, LED-02, DASH-01).
+- `npm run check:i18n`: all 220 literal UI strings have Arabic (brand name "Google Drive" kept in Latin script).
+- `node scripts/m1-browser-check.mjs`: 100 screens — Overview, Transactions, Accounts, Categories, Settings × 320/390/768/1024/1440 × English/Arabic × light/dark — with no horizontal overflow, no page errors and zero axe WCAG 2.0/2.1/2.2 A/AA violations; plus 7 flows (deep-linked filters, overview drill-down, account edit/reorder/method/adjustment surviving reload, category reorder and move-records-then-archive, trash + Undo, Arabic RTL accounts screen, no page errors). Screenshots in `checks/m1/`, inspected at 320, 390 and 1440.
+- `node scripts/browser-check.mjs`: original 20 overview cases still clean.
+- `node scripts/server-browser-check.mjs` (production Next runtime, real SQLite file, local mail capture): money-sanity fixture exact (cash 1,350, card debt 10, income 500, gross 180, refunds 20, net expenses 160, net flow 340); second device listed then revoked; password change; unverified second user denied; account deletion via the UI leaves no rows for that user.
+
+Found and fixed during review: green "better than last period" text failed contrast (now uses the primary token, white on the net-flow card); Accounts header buttons overflowed at 320 px (now wrap); new security section lacked card padding.
+
+Still not verified: Google sign-in, linking and denied consent (no OAuth credentials); real SMTP delivery; Drive; real phones and Safari; screen-reader pass; 10,000-record browser benchmark; Craft Anything's native-app screenshot stage (this is a website; known checker limit).

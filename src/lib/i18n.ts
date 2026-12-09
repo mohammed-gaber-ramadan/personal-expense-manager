@@ -1,3 +1,4 @@
+import { arM1 } from "./i18n-m1";
 export const ar: Record<string, string> = {
   Overview: "نظرة عامة",
   Transactions: "المعاملات",
@@ -171,5 +172,5 @@ export const ar: Record<string, string> = {
   "Local demo only": "عرض محلي فقط",
 };
 export function translate(key: string, language: string) {
-  return language === "ar" ? ar[key] || key : key;
+  return language === "ar" ? ar[key] || arM1[key] || key : key;
 }

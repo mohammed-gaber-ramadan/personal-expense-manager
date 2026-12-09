@@ -18,7 +18,10 @@
     "format:check": "prettier --check src tests scripts",
     "check": "npm run typecheck && npm test && npm run build",
     "db:backup": "node --env-file-if-exists=.env.local --import tsx scripts/operator-backup.ts",
-    "setup": "node scripts/setup.mjs"
+    "setup": "node scripts/setup.mjs",
+    "check:i18n": "tsx scripts/i18n-check.ts",
+    "check:browser": "node scripts/browser-check.mjs && node scripts/m1-browser-check.mjs",
+    "check:server": "node scripts/server-browser-check.mjs"
   },
   "dependencies": {
     "next": "^16.0.0",

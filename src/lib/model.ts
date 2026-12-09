@@ -18,11 +18,20 @@ export interface Category {
   icon: string;
   archived: boolean;
 }
+export const METHOD_TYPES = [
+  "cash",
+  "debit",
+  "credit",
+  "transfer",
+  "wallet",
+  "custom",
+] as const;
 export interface PaymentMethod {
   id: string;
   name: string;
   accountId: string;
   type: string;
+  archived?: boolean;
 }
 export interface Entry {
   accountId: string;
@@ -43,6 +52,8 @@ export interface Transaction {
   notes: string;
   labels: string[];
   originalId?: string;
+  /** Balance adjustments only: whether the account balance goes up or down. */
+  direction?: "increase" | "decrease";
   entries: Entry[];
   version: number;
   trashed: boolean;

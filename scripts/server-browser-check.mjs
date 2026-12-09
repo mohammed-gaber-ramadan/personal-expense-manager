@@ -62,7 +62,7 @@ try {
   await page.locator('dialog input[name="opening"]').fill("1000");
   await page
     .locator("dialog")
-    .getByRole("button", { name: "Save", exact: true })
+    .getByRole("button", { name: "Create account", exact: true })
     .click();
   try {
     await page.locator("dialog").waitFor({ state: "detached", timeout: 8000 });
@@ -81,7 +81,7 @@ try {
   await page.locator('dialog select[name="type"]').selectOption("credit");
   await page
     .locator("dialog")
-    .getByRole("button", { name: "Save", exact: true })
+    .getByRole("button", { name: "Create account", exact: true })
     .click();
   try {
     await page.locator("dialog").waitFor({ state: "detached", timeout: 8000 });
@@ -194,6 +194,116 @@ try {
     passed: true,
     actual,
   });
+  // ---- CFG-01 / AUTH-01: devices, password change, sign-in methods, account deletion ----
+  const password = "synthetic-password-for-test-123",
+    newPassword = "synthetic-password-changed-456";
+  const signIn = async (ctx, pass) =>
+    ctx.request.post(base + "/api/auth/sign-in/email", {
+      headers: { origin: base, "content-type": "application/json" },
+      data: { email, password: pass },
+    });
+  const other = await browser.newContext();
+  if (!(await signIn(other, password)).ok())
+    throw Error("Second device sign-in failed");
+  if ((await other.request.get(base + "/api/workspace/")).status() !== 200)
+    throw Error("Second device cannot read its own workspace");
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto(base + "/?view=settings");
+  await page.getByRole("heading", { name: "Signed-in devices" }).waitFor();
+  await page.getByText("This device", { exact: true }).waitFor();
+  const deviceCount = await page.locator("#devices-heading + ul > li").count();
+  if (deviceCount < 2) throw Error("Expected 2 devices, saw " + deviceCount);
+  await page.getByText("Email and password", { exact: true }).waitFor();
+  await page
+    .getByText("Google sign-in is not configured on this server yet.")
+    .waitFor();
+  await page.screenshot({
+    path: "checks/server-settings-security.png",
+    fullPage: true,
+  });
+  await page
+    .getByRole("button", { name: "Sign out all other devices" })
+    .click();
+  await page.getByText("All other devices were signed out.").waitFor();
+  if ((await other.request.get(base + "/api/workspace/")).status() !== 401)
+    throw Error("Revoked device still has access");
+  evidence.push({
+    flow: "Second device listed, then signed out remotely (API returns 401)",
+    passed: true,
+    devicesBefore: deviceCount,
+  });
+  await page.locator('input[name="currentPassword"]').fill(password);
+  await page.locator('input[name="newPassword"]').fill(newPassword);
+  await page.locator('input[name="repeat"]').fill(newPassword);
+  await page.getByRole("button", { name: "Change password" }).click();
+  await page
+    .getByText("Password changed. Other devices were signed out.")
+    .waitFor();
+  const third = await browser.newContext();
+  if ((await signIn(third, password)).ok())
+    throw Error("Old password still works");
+  if (!(await signIn(third, newPassword)).ok())
+    throw Error("New password rejected");
+  evidence.push({
+    flow: "Password change: old password refused, new password accepted",
+    passed: true,
+  });
+  // Ownership: the third session belongs to the same user; a different user sees only their own workspace.
+  const stranger = await browser.newContext();
+  const strangerEmail = `stranger-${randomBytes(6).toString("hex")}@example.test`;
+  await stranger.request.post(base + "/api/auth/sign-up/email", {
+    headers: { origin: base, "content-type": "application/json" },
+    data: { email: strangerEmail, password, name: "Stranger" },
+  });
+  if ((await stranger.request.get(base + "/api/workspace/")).status() !== 401)
+    throw Error("Unverified stranger got access");
+  // Delete account through the UI.
+  await page.reload();
+  await page
+    .getByRole("heading", { name: "Delete account and data" })
+    .waitFor();
+  const del = page.locator("section.danger-zone");
+  await del.locator('input[name="password"]').fill(newPassword);
+  await del.locator('input[name="confirm"]').fill("DELETE");
+  await del.getByRole("button", { name: "Delete my account" }).click();
+  await page.waitForURL(/welcome/);
+  if ((await third.request.get(base + "/api/workspace/")).status() !== 401)
+    throw Error("Deleted account session still works");
+  if ((await signIn(third, newPassword)).ok())
+    throw Error("Deleted account can still sign in");
+  const { DatabaseSync } = await import("node:sqlite");
+  const check = new DatabaseSync(process.env.DATABASE_PATH, { readOnly: true });
+  const left = Object.fromEntries(
+    [
+      "user",
+      "workspace",
+      "ledger_transaction",
+      "finance_account",
+      "category",
+      "payment_method",
+      "session",
+    ].map((tbl) => [
+      tbl,
+      check.prepare(`SELECT COUNT(*) AS n FROM ${tbl}`).get().n,
+    ]),
+  );
+  check.close();
+  // Only the unverified stranger remains (1 user, no workspace rows from the deleted user).
+  if (
+    left.user !== 1 ||
+    left.workspace !== 0 ||
+    left.ledger_transaction !== 0 ||
+    left.finance_account !== 0
+  )
+    throw Error("Data left after deletion: " + JSON.stringify(left));
+  evidence.push({
+    flow: "Account deletion removes user, sessions and every workspace row; sign-in refused",
+    passed: true,
+    remainingRows: left,
+  });
+  await other.close();
+  await third.close();
+  await stranger.close();
   writeFileSync(
     "checks/server-browser-report.json",
     JSON.stringify(evidence, null, 2),

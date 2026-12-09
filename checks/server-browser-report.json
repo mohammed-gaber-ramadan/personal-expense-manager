@@ -11,5 +11,27 @@
       "netExpenses": 16000,
       "netFlow": 34000
     }
+  },
+  {
+    "flow": "Second device listed, then signed out remotely (API returns 401)",
+    "passed": true,
+    "devicesBefore": 2
+  },
+  {
+    "flow": "Password change: old password refused, new password accepted",
+    "passed": true
+  },
+  {
+    "flow": "Account deletion removes user, sessions and every workspace row; sign-in refused",
+    "passed": true,
+    "remainingRows": {
+      "user": 1,
+      "workspace": 0,
+      "ledger_transaction": 0,
+      "finance_account": 0,
+      "category": 0,
+      "payment_method": 0,
+      "session": 0
+    }
   }
 ]
