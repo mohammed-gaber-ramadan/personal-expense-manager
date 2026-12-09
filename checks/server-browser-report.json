@@ -1,0 +1,15 @@
+[
+  {
+    "flow": "Signup, local email verification, onboarding, two accounts, salary, cash purchase, card purchase, repayment, refund, reload",
+    "passed": true,
+    "actual": {
+      "cash": 135000,
+      "cardDebt": 1000,
+      "income": 50000,
+      "gross": 18000,
+      "refunds": 2000,
+      "netExpenses": 16000,
+      "netFlow": 34000
+    }
+  }
+]

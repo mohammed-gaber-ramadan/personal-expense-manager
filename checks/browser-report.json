@@ -1,0 +1,166 @@
+[
+  {
+    "width": 320,
+    "language": "en",
+    "theme": "light",
+    "overflow": false,
+    "errors": [],
+    "violations": []
+  },
+  {
+    "width": 320,
+    "language": "en",
+    "theme": "dark",
+    "overflow": false,
+    "errors": [],
+    "violations": []
+  },
+  {
+    "width": 320,
+    "language": "ar",
+    "theme": "light",
+    "overflow": false,
+    "errors": [],
+    "violations": []
+  },
+  {
+    "width": 320,
+    "language": "ar",
+    "theme": "dark",
+    "overflow": false,
+    "errors": [],
+    "violations": []
+  },
+  {
+    "width": 390,
+    "language": "en",
+    "theme": "light",
+    "overflow": false,
+    "errors": [],
+    "violations": []
+  },
+  {
+    "width": 390,
+    "language": "en",
+    "theme": "dark",
+    "overflow": false,
+    "errors": [],
+    "violations": []
+  },
+  {
+    "width": 390,
+    "language": "ar",
+    "theme": "light",
+    "overflow": false,
+    "errors": [],
+    "violations": []
+  },
+  {
+    "width": 390,
+    "language": "ar",
+    "theme": "dark",
+    "overflow": false,
+    "errors": [],
+    "violations": []
+  },
+  {
+    "width": 768,
+    "language": "en",
+    "theme": "light",
+    "overflow": false,
+    "errors": [],
+    "violations": []
+  },
+  {
+    "width": 768,
+    "language": "en",
+    "theme": "dark",
+    "overflow": false,
+    "errors": [],
+    "violations": []
+  },
+  {
+    "width": 768,
+    "language": "ar",
+    "theme": "light",
+    "overflow": false,
+    "errors": [],
+    "violations": []
+  },
+  {
+    "width": 768,
+    "language": "ar",
+    "theme": "dark",
+    "overflow": false,
+    "errors": [],
+    "violations": []
+  },
+  {
+    "width": 1024,
+    "language": "en",
+    "theme": "light",
+    "overflow": false,
+    "errors": [],
+    "violations": []
+  },
+  {
+    "width": 1024,
+    "language": "en",
+    "theme": "dark",
+    "overflow": false,
+    "errors": [],
+    "violations": []
+  },
+  {
+    "width": 1024,
+    "language": "ar",
+    "theme": "light",
+    "overflow": false,
+    "errors": [],
+    "violations": []
+  },
+  {
+    "width": 1024,
+    "language": "ar",
+    "theme": "dark",
+    "overflow": false,
+    "errors": [],
+    "violations": []
+  },
+  {
+    "width": 1440,
+    "language": "en",
+    "theme": "light",
+    "overflow": false,
+    "errors": [],
+    "violations": []
+  },
+  {
+    "width": 1440,
+    "language": "en",
+    "theme": "dark",
+    "overflow": false,
+    "errors": [],
+    "violations": []
+  },
+  {
+    "width": 1440,
+    "language": "ar",
+    "theme": "light",
+    "overflow": false,
+    "errors": [],
+    "violations": []
+  },
+  {
+    "width": 1440,
+    "language": "ar",
+    "theme": "dark",
+    "overflow": false,
+    "errors": [],
+    "violations": []
+  },
+  {
+    "flow": "create expense and verify after reload",
+    "passed": true
+  }
+]

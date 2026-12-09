@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "application": "Personal Expense Manager synthetic preview",
+  "steps": [
+    {
+      "step": "move",
+      "passed": true,
+      "detail": "Navigated from overview to the transaction ledger."
+    },
+    {
+      "step": "act",
+      "passed": true,
+      "detail": "Saved a 25.50 expense, reloaded, and verified the persisted balanced entries in the isolated demo."
+    },
+    {
+      "step": "hud",
+      "passed": true,
+      "detail": "Income, net expenses and net flow are drawn in the dashboard."
+    }
+  ]
+}

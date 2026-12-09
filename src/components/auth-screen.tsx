@@ -1,0 +1,347 @@
+"use client";
+import { useState, useEffect } from "react";
+import { createAuthClient } from "better-auth/react";
+import { Icon } from "./icon";
+import { APP_NAME } from "@/lib/config";
+const client = createAuthClient();
+export function AuthScreen({ kind }: { kind: "signin" | "signup" | "reset" }) {
+  const [error, setError] = useState(""),
+    [message, setMessage] = useState(""),
+    [busy, setBusy] = useState(false),
+    [token, setToken] = useState(""),
+    [ar, setAr] = useState(false);
+  useEffect(() => {
+    const p = new URLSearchParams(location.search);
+    setToken(p.get("token") || "");
+    if (p.get("error"))
+      setError(
+        "The sign-in link expired or consent was declined. Please try again.",
+      );
+    setAr(document.documentElement.lang === "ar");
+  }, []);
+  const t = (en: string, arabic: string) => (ar ? arabic : en);
+  return (
+    <main className="auth-screen">
+      <aside className="auth-aside">
+        <a href="/welcome/" className="brand">
+          <span className="brand-mark">
+            <Icon name="brand" size={24} />
+          </span>
+          {APP_NAME}
+        </a>
+        <div>
+          <h1>
+            {t(
+              "A little clarity. A lot more peace of mind.",
+              "وضوح أكثر. وراحة بال أكبر.",
+            )}
+          </h1>
+          <p>
+            {t(
+              "Keep track of today, make room for tomorrow, and feel more at home with your money.",
+              "تابع يومك، وخطط للغد، واشعر بالاطمئنان مع أموالك.",
+            )}
+          </p>
+          <div className="auth-art" aria-hidden="true">
+            <div className="art-card">
+              <small>{t("Your money, in focus", "أموالك بوضوح")}</small>
+              <strong>EGP 24,850.00</strong>
+            </div>
+            <div className="art-card">
+              <Icon name="shield" size={23} />
+              <p style={{ color: "inherit", fontSize: 11, marginTop: 12 }}>
+                Your data. Always yours.
+              </p>
+            </div>
+          </div>
+        </div>
+        <small>{APP_NAME} · English & العربية</small>
+      </aside>
+      <section className="auth-content">
+        <div className="auth-form">
+          <a href="/welcome/" className="auth-home">
+            <Icon
+              name="arrow"
+              size={15}
+              style={{ transform: "rotate(180deg)" }}
+            />
+            {t("Back to home", "العودة للرئيسية")}
+          </a>
+          <h1>
+            {kind === "signup"
+              ? t("A fresh start.", "بداية جديدة.")
+              : kind === "reset"
+                ? t("Let’s get you back in.", "استعد الوصول لحسابك.")
+                : t("Welcome back.", "أهلًا بعودتك.")}
+          </h1>
+          <p>
+            {kind === "signup"
+              ? t(
+                  "Your own little space for a healthier money story.",
+                  "مساحتك الخاصة لحياة مالية أفضل.",
+                )
+              : kind === "reset"
+                ? t(
+                    "Use the email address associated with your workspace.",
+                    "استخدم البريد الإلكتروني المرتبط بحسابك.",
+                  )
+                : t(
+                    "A little more clarity is waiting for you.",
+                    "القليل من الوضوح في انتظارك.",
+                  )}
+          </p>
+          {message && (
+            <div role="status" className="auth-success">
+              <Icon name="check" size={20} />
+              <p>{message}</p>
+            </div>
+          )}
+          {kind !== "reset" && (
+            <>
+              <button
+                className="button full"
+                disabled={busy}
+                onClick={async () => {
+                  setBusy(true);
+                  setError("");
+                  try {
+                    const { error } = await client.signIn.social({
+                      provider: "google",
+                      callbackURL: "/",
+                      errorCallbackURL: "/signin/?error=google",
+                    });
+                    if (error)
+                      throw Error(error.message || "Google is not configured.");
+                  } catch (e) {
+                    setError((e as Error).message);
+                  } finally {
+                    setBusy(false);
+                  }
+                }}
+              >
+                <svg
+                  width="17"
+                  height="17"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <path
+                    fill="#4285F4"
+                    d="M22.6 12.2c0-.7-.1-1.5-.2-2.2H12v4.2h5.9a5 5 0 0 1-2.2 3.2v2.7h3.5c2-1.9 3.4-4.6 3.4-7.9"
+                  />
+                  <path
+                    fill="#34A853"
+                    d="M12 23c3 0 5.5-1 7.2-2.9l-3.5-2.7c-1 .7-2.2 1.1-3.7 1.1-2.8 0-5.1-1.9-6-4.5H2.4v2.8A11 11 0 0 0 12 23"
+                  />
+                  <path
+                    fill="#FBBC05"
+                    d="M6 14a7 7 0 0 1 0-4V7.2H2.4a11 11 0 0 0 0 9.6z"
+                  />
+                  <path
+                    fill="#EA4335"
+                    d="M12 5.5c1.6 0 3 .6 4.2 1.6l3.1-3.1A10.6 10.6 0 0 0 12 1a11 11 0 0 0-9.6 6.2L6 10c.9-2.6 3.2-4.5 6-4.5"
+                  />
+                </svg>
+                {t("Continue with Google", "المتابعة باستخدام Google")}
+              </button>
+              <div className="auth-divider">
+                {t("or continue with email", "أو باستخدام البريد الإلكتروني")}
+              </div>
+            </>
+          )}
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const f = new FormData(e.currentTarget),
+                email = String(f.get("email")),
+                password = String(f.get("password"));
+              setBusy(true);
+              setError("");
+              try {
+                let result;
+                if (kind === "signup") {
+                  result = await client.signUp.email({
+                    email,
+                    password,
+                    name: String(f.get("name")),
+                    callbackURL: "/",
+                  });
+                  if (!result.error)
+                    setMessage(
+                      t(
+                        "Check your email for a verification link before signing in.",
+                        "تحقق من بريدك الإلكتروني لتأكيد حسابك.",
+                      ),
+                    );
+                } else if (kind === "signin") {
+                  result = await client.signIn.email({
+                    email,
+                    password,
+                    callbackURL: "/",
+                  });
+                  if (!result.error) location.assign("/");
+                } else if (token) {
+                  result = await client.resetPassword({
+                    newPassword: password,
+                    token,
+                  });
+                  if (!result.error)
+                    setMessage(
+                      t(
+                        "Your password has been reset. You can sign in now.",
+                        "تم تغيير كلمة المرور. يمكنك تسجيل الدخول الآن.",
+                      ),
+                    );
+                } else {
+                  result = await client.requestPasswordReset({
+                    email,
+                    redirectTo: "/reset-password/",
+                  });
+                  if (!result.error)
+                    setMessage(
+                      t(
+                        "If this address has an account, a password reset link is on its way.",
+                        "إذا كان البريد مسجلًا، فستصلك رسالة استعادة.",
+                      ),
+                    );
+                }
+                if (result.error)
+                  throw Error(result.error.message || "Unable to continue.");
+              } catch (e) {
+                setError((e as Error).message);
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            {kind === "signup" && (
+              <label>
+                {t("Your name", "الاسم")}
+                <input
+                  name="name"
+                  autoComplete="name"
+                  required
+                  maxLength={100}
+                />
+              </label>
+            )}
+            {!token && (
+              <label>
+                {t("Email address", "البريد الإلكتروني")}
+                <input
+                  name="email"
+                  type="email"
+                  autoComplete="email"
+                  required
+                  dir="ltr"
+                  placeholder="you@example.com"
+                />
+              </label>
+            )}
+            {(kind !== "reset" || token) && (
+              <label>
+                {t("Password", "كلمة المرور")}
+                <input
+                  name="password"
+                  type="password"
+                  autoComplete={
+                    kind === "signin" ? "current-password" : "new-password"
+                  }
+                  minLength={10}
+                  maxLength={128}
+                  required
+                  placeholder={
+                    kind === "signin"
+                      ? "••••••••••"
+                      : t("At least 10 characters", "١٠ أحرف على الأقل")
+                  }
+                />
+              </label>
+            )}
+            {kind === "signin" && (
+              <a href="/reset-password/" className="form-help">
+                {t("Forgot your password?", "نسيت كلمة المرور؟")}
+              </a>
+            )}
+            {error && (
+              <div role="alert" className="form-error">
+                {error}
+              </div>
+            )}
+            <button className="button primary full" disabled={busy}>
+              {busy
+                ? t("Please wait…", "انتظر…")
+                : kind === "signup"
+                  ? t("Create account", "إنشاء حساب")
+                  : kind === "reset"
+                    ? t(
+                        token ? "Save new password" : "Send reset link",
+                        token ? "حفظ كلمة المرور" : "إرسال رابط الاستعادة",
+                      )
+                    : t("Sign in", "تسجيل الدخول")}
+              <Icon name="arrow" size={16} />
+            </button>
+          </form>
+          <div className="auth-foot">
+            {kind === "signup"
+              ? t("Already have an account?", "لديك حساب؟")
+              : t("New here?", "مستخدم جديد؟")}
+            <a href={kind === "signup" ? "/signin/" : "/signup/"}>
+              {kind === "signup"
+                ? t("Sign in", "تسجيل الدخول")
+                : t("Create account", "إنشاء حساب")}
+            </a>
+          </div>
+          {kind === "reset" && (
+            <div className="auth-foot">
+              <a href="/signin/">
+                {t("Back to sign in", "العودة لتسجيل الدخول")}
+              </a>
+            </div>
+          )}
+          <p className="auth-status">
+            {t(
+              "This form needs the application server. The static demo uses synthetic data only.",
+              "تحتاج هذه الصفحة خادم التطبيق. العرض التجريبي يستخدم بيانات وهمية فقط.",
+            )}
+          </p>
+          <div className="auth-foot">
+            <button
+              onClick={() => {
+                setAr(!ar);
+                document.documentElement.lang = ar ? "en" : "ar";
+                document.documentElement.dir = ar ? "ltr" : "rtl";
+                localStorage.setItem(
+                  "pem-display",
+                  JSON.stringify({
+                    theme: document.documentElement.dataset.theme,
+                    language: ar ? "en" : "ar",
+                  }),
+                );
+              }}
+            >
+              {ar ? "English" : "العربية"}
+            </button>
+            <span>·</span>
+            <button
+              aria-label="Toggle theme"
+              onClick={() => {
+                const theme =
+                  document.documentElement.dataset.theme === "dark"
+                    ? "light"
+                    : "dark";
+                document.documentElement.dataset.theme = theme;
+                localStorage.setItem(
+                  "pem-display",
+                  JSON.stringify({ theme, language: ar ? "ar" : "en" }),
+                );
+              }}
+            >
+              <Icon name="moon" size={15} />
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+  );
+}

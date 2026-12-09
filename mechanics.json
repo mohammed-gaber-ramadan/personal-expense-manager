@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "values": [
+    {
+      "name": "currency decimal places",
+      "group": "money",
+      "value": 2,
+      "source": "User financial contract M1-M3"
+    },
+    {
+      "name": "balanced entry sum",
+      "group": "ledger",
+      "value": 0,
+      "unit": "minor units",
+      "source": "User financial invariants"
+    },
+    {
+      "name": "sanity cash balance",
+      "group": "acceptance",
+      "value": 135000,
+      "unit": "minor units",
+      "source": "User money sanity fixture"
+    },
+    {
+      "name": "sanity card debt",
+      "group": "acceptance",
+      "value": 1000,
+      "unit": "minor units",
+      "source": "User money sanity fixture"
+    },
+    {
+      "name": "sanity net expenses",
+      "group": "acceptance",
+      "value": 16000,
+      "unit": "minor units",
+      "source": "User money sanity fixture"
+    },
+    {
+      "name": "sanity net flow",
+      "group": "acceptance",
+      "value": 34000,
+      "unit": "minor units",
+      "source": "User money sanity fixture"
+    },
+    {
+      "name": "automatic posting default",
+      "group": "recurrence",
+      "value": false,
+      "source": "User REC-01"
+    },
+    {
+      "name": "monthly missing day",
+      "group": "recurrence",
+      "value": "last day, then resume original day",
+      "source": "User REC-01"
+    },
+    {
+      "name": "add shortcut",
+      "group": "controls",
+      "value": "N",
+      "estimated": true
+    }
+  ]
+}

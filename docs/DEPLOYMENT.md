@@ -1,0 +1,17 @@
+# Deployment and provider setup
+
+Node 24 LTS on a single Linux VM or container host with durable local storage. SQLite and the scheduler must share that disk and one application deployment. A stateless function host or static hosting alone cannot provide this application's real persistence and jobs. The `out/` folder is an isolated synthetic browser demo produced alongside the server build. It deliberately makes no server-auth or durable-storage claim.
+
+1. Install locked dependencies with npm ci. Run checks. Copy `.env.example` to private deployment configuration. Generate independent random BETTER_AUTH_SECRET (32+ characters) and DEPLOYMENT_KEY (32 random bytes encoded as 64 hex characters). Never commit those values.
+2. Set DATABASE_PATH to `/data/expense.sqlite` on a durable volume. Run `npm run db:migrate`. Start the production Next server via `npm start` behind Caddy/nginx HTTPS. Set BETTER_AUTH_URL to the exact HTTPS origin. Secure cookies are enabled for HTTPS. Configure trusted proxy behavior and endpoint rate limiting in the reverse proxy. API responses are private/no-store.
+3. Run the one-shot `npm run worker` every minute using systemd timer or cron on the same host with the same secrets/volume. Do not run a browser-dependent timer. This worker implements recurring transaction posting; Drive upload scheduling is still a separate open implementation task.
+4. Configure SMTP_HOST, SMTP_PORT, SMTP_SECURE, SMTP_FROM and SMTP credentials for a real provider. Development can use Mailpit (`docker compose -f compose.local.yml up -d`) at localhost:1025 and view localhost:8025; without SMTP on a loopback local origin or in nonproduction, messages are captured in ignored `data/mail` files. Production deliberately refuses delivery without configuration. Verify sender/domain SPF/DKIM with the provider. Test actual verification and expiring reset links.
+5. Create a Google OAuth web client, configure consent and test users, and set GOOGLE_CLIENT_ID/GOOGLE_CLIENT_SECRET. Register `https://YOUR-HOST/api/auth/callback/google` and the corresponding localhost callback for local tests. Request identity scopes only for sign-in. Test declined consent, stale state and duplicate-email linking. Better Auth provides protected sessions and password reset token behavior; local provider tests still need installation.
+
+## Google Drive work still open
+
+Drive must use a separate explicit consent flow after authentication, optional different Google identity, `drive.file`, offline authorization, server-side code exchange, CSRF state and encrypted refresh credentials. Register a separate Drive callback. Integration, backup_schedule and backup_job tables reserve durable storage but **the Drive connection/upload/retention service is not implemented**. The UI discloses that state. Do not interpret the presence of those tables as a running cloud integration.
+
+Complete DRV-01/02: app-managed visible folder, refresh/revocation handling, stable slot jobs and leases, reconcile interrupted file IDs, verify remote bytes before success/pruning, preserve last known-good archive, explicit retention and disconnect behavior. Scheduled jobs need derived backup key material wrapped with DEPLOYMENT_KEY and explicit user consent. Define gap/overlap DST policy and verify it. Owner authorization is required for external account setup/publication.
+
+Public launch remains blocked on the complete P0 backlog, reviewed production configuration, real-provider smoke tests, backup recovery, browser checks and real-device Safari/Chrome flows.

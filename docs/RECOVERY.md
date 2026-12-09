@@ -1,0 +1,15 @@
+# Portable backup contract v1
+
+Extension `.pem` here means Personal Expense Manager JSON archive, not a certificate. Maximum accepted archive size: 20 MiB. Envelope header: format, version, creation UTC timestamp, AES-256-GCM, PBKDF2-SHA256, 310000 iterations, 16-byte random salt, 12-byte random nonce. The complete serialized header is authenticated as additional data. The payload contains an authenticated manifest (inventory, schema version, object counts) and the state. Authentication tag is appended by Web Crypto AES-GCM. Unique salt and nonce are generated per archive. Use a recovery passphrase of at least 12 characters; there is no default or recovery backdoor. Memory of the passphrase is not retained server-side for manual downloads.
+
+Wrong passphrase/corruption, future formats, duplicate IDs, broken hierarchy/references, incorrect entry signs/amounts and over-refunds are rejected before writes. Preview is read-only. Restore requires a session less than 10 minutes old, matching workspace revision and typing REPLACE. In one database transaction, capture a deployment-key-encrypted snapshot, disable backup scheduling, cancel unfinished backup jobs and replace workspace finance data. Destination auth identity, sessions and Drive credentials remain. Any exception rolls back the entire transaction. Occurrence identities are preserved. Transactions hold the SQLite write lock, preventing worker races.
+
+Changing the passphrase applies to future archives; older copies still require their original passphrase. An archive is not a verified backup merely because a download was initiated. Actual recovery needs a decrypt/restore/count/balance comparison. Current format starts at v1; no older released format exists yet. Add a historical supported fixture before changing the format.
+
+The static preview stores an additional pre-restore demo snapshot in this browser. It is synthetic browser data, not a server/operator backup. Clearing browser storage removes it.
+
+## Operator database backups
+
+Use `npm run db:backup -- /absolute/safe/path.sqlite` with all application migrations applied. This calls Node SQLite's consistent backup API; never copy a live WAL database file alone. Encrypt operator backups with the deployment's managed secret tooling and retain them outside the application volume. They contain auth and wrapped integration credentials; they are more sensitive than a per-user archive. Copy stored files in the same documented maintenance window once attachments ship.
+
+Recovery drill: stop web/worker processes, preserve the broken database and sidecars, restore the operator copy to a new persistent volume, run `PRAGMA integrity_check`, then start the same application revision. Verify controlled account sign-in, workspace ownership, counts and financial fixture totals. Keep the previous volume until the drill is accepted. Operator retention/deletion policy must be agreed before deployment. Automated consistent-copy/reopen/integrity/totals recovery passes locally. A complete operator deployment recovery drill remains open.

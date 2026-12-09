@@ -1,0 +1,103 @@
+export type Kind =
+  "expense" | "income" | "transfer" | "refund" | "opening" | "adjustment";
+export interface Account {
+  id: string;
+  name: string;
+  type: "cash" | "bank" | "credit" | "wallet";
+  color: string;
+  icon: string;
+  archived: boolean;
+}
+export interface Category {
+  id: string;
+  name: string;
+  nameAr: string;
+  type: "expense" | "income";
+  parentId: string | null;
+  color: string;
+  icon: string;
+  archived: boolean;
+}
+export interface PaymentMethod {
+  id: string;
+  name: string;
+  accountId: string;
+  type: string;
+}
+export interface Entry {
+  accountId: string;
+  amount: number;
+}
+export interface Transaction {
+  id: string;
+  type: Kind;
+  status: "posted" | "pending";
+  date: string;
+  amount: number;
+  currency: string;
+  accountId: string;
+  toAccountId?: string;
+  categoryId?: string;
+  paymentMethodId?: string;
+  payee: string;
+  notes: string;
+  labels: string[];
+  originalId?: string;
+  entries: Entry[];
+  version: number;
+  trashed: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+export interface Rule {
+  id: string;
+  name: string;
+  amount: number;
+  type: "expense" | "income";
+  accountId: string;
+  categoryId: string;
+  start: string;
+  unit: "day" | "week" | "month" | "year";
+  interval: number;
+  auto: boolean;
+  paused: boolean;
+  end?: string;
+  count?: number;
+}
+export interface Occurrence {
+  id: string;
+  ruleId: string;
+  due: string;
+  status: "scheduled" | "posted" | "skipped";
+  transactionId?: string;
+  snoozedUntil?: string;
+}
+export interface Budget {
+  id: string;
+  categoryId: string | null;
+  amount: number;
+  month: string;
+}
+export interface Preferences {
+  name: string;
+  language: "en" | "ar";
+  theme: "light" | "dark" | "system";
+  currency: string;
+  timezone: string;
+  weekStart: string;
+  onboarded: boolean;
+}
+export interface State {
+  version: 1;
+  revision: number;
+  preferences: Preferences;
+  accounts: Account[];
+  methods: PaymentMethod[];
+  categories: Category[];
+  transactions: Transaction[];
+  rules: Rule[];
+  occurrences: Occurrence[];
+  budgets: Budget[];
+  backupHistory: { id: string; date: string; name: string; status: string }[];
+}
+export const CURRENCIES = ["EGP", "USD", "SAR", "AED", "EUR"];

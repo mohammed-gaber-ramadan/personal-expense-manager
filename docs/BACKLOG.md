@@ -1,0 +1,439 @@
+# Backlog
+
+Statuses: Planned, In progress, Implemented, Verified, Blocked. A partial implementation remains In progress. Exact acceptance contract is preserved below each ID.
+
+## FND-01
+
+Milestone: M0 | Priority: P0 | Dependencies: None
+
+Status: Verified
+
+Acceptance criteria: Create the repository, local setup, production configuration template, migration commands, continuous integration, and demo data. Provide sample environment variables with placeholders and exclude all real secrets and financial records from Git. Seed synthetic records only in demo or test mode.
+
+Implementation tasks: schema and domain logic; server ownership and validation; UI and localization; regression coverage.
+
+Implementation update: Repository initialized; Next/React/TypeScript scaffold, environment template, CI, deterministic synthetic fixture and versioned migrations added. Dependency install is blocked; no lockfile or successful clean-checkout build yet.
+
+Verification evidence: VERIFICATION.md: native tests; rebuild_check failed because Next is not installed.
+
+M0 verification update: Next build, typecheck, 17 tests and real-disk signup/verification-to-ledger browser fixture pass. Twenty overview viewport/language/theme cases pass axe with no overflow/page errors. See M0-DELIVERY.md and checks/. Later milestone scope remains open.
+
+## FND-02
+
+Milestone: M0 | Priority: P0 | Dependencies: None
+
+Status: Verified
+
+Acceptance criteria: Define the workspace, profile/preferences, accounts, payment methods, category tree, transactions/entries, labels, recurrence rules/occurrences, backup schedules/jobs/history, and audit events. Add migrations and document which objects are in a portable backup. Publish data model and financial invariants.
+
+Implementation tasks: schema and domain logic; server ownership and validation; UI and localization; regression coverage.
+
+Implementation update: Ownership schema, workspace aggregate and projections, audit, recurring and backup operational tables implemented. Money and backup invariants documented. Complete model review and production-driver integration remain.
+
+Verification evidence: 10 native tests passed; migration integrity, composite ownership and occurrence uniqueness checked with actual SQLite.
+
+M0 verification update: Next build, typecheck, 17 tests and real-disk signup/verification-to-ledger browser fixture pass. Twenty overview viewport/language/theme cases pass axe with no overflow/page errors. See M0-DELIVERY.md and checks/. Later milestone scope remains open.
+
+## FND-03
+
+Milestone: M0 | Priority: P0 | Dependencies: None
+
+Status: Verified
+
+Acceptance criteria: Build the token system, app shell, responsive navigation, translations, reusable money/date inputs, category picker, confirmation patterns, and chart primitives. Demonstrate one real expense form from login or test session to persisted ledger and calculated summary in an isolated environment. Complete production authentication in M1.
+
+Implementation tasks: schema and domain logic; server ownership and validation; UI and localization; regression coverage.
+
+Implementation update: Adaptive shell, tokenized themes, Arabic RTL/preferences, exact amount input, category shortcuts, dialogs, chart and ledger written. Brand configurable. Full translation/accessibility pass and persisted vertical slice through normal server entry remain.
+
+Verification evidence: Source implemented; native numeral tests pass. Browser/screenshots/build blocked.
+
+M0 verification update: Next build, typecheck, 17 tests and real-disk signup/verification-to-ledger browser fixture pass. Twenty overview viewport/language/theme cases pass axe with no overflow/page errors. See M0-DELIVERY.md and checks/. Later milestone scope remains open.
+
+## AUTH-01
+
+Milestone: M1 | Priority: P0 | Dependencies: Previous milestone gate; shared financial and ownership invariants
+
+Status: In progress
+
+Acceptance criteria: Implement signup and signin with **Continue with Google** for Gmail or other Google accounts, and signup and signin with email and password. Include email verification, password reset with expiring single-use tokens, signout, protected routes, session expiry and revocation, accessible form feedback, and rate limits. Handle denied or stale Google consent and duplicate email safely. Link or unlink signin methods through explicit authenticated confirmation and verified identity, prevent orphaning the account, and test existing email-password users who later connect Google. Keep Drive linking separate.
+
+Implementation tasks: schema and domain logic; server ownership and validation; UI and localization; regression coverage.
+
+Implementation update: Better Auth configuration/route, email/password and Google forms, verification/reset email adapter, session expiry/recent-auth check, origin checks and library rate limits written. Explicit linking/unlinking UI and identity/session regression tests remain.
+
+Verification evidence: Not run against installed Better Auth or real providers.
+
+## ONB-01
+
+Milestone: M1 | Priority: P0 | Dependencies: Previous milestone gate; shared financial and ownership invariants
+
+Status: In progress
+
+Acceptance criteria: Offer language, theme, time zone, and reporting currency at onboarding. Give users the option to create their first account and use editable starter categories. Include a first-transaction path, a clean empty state, and a clearly labeled demo mode with isolated data.
+
+Implementation tasks: schema and domain logic; server ownership and validation; UI and localization; regression coverage.
+
+Implementation update: Preferences onboarding, starter categories, first-account path and isolated synthetic browser demo written. Complete localized empty-state flow after real verification remains.
+
+Verification evidence: Demo fixture financial tests pass; onboarding browser check pending.
+
+## ACC-01
+
+Milestone: M1 | Priority: P0 | Dependencies: Previous milestone gate; shared financial and ownership invariants
+
+Status: In progress
+
+Acceptance criteria: Create, edit, order, and archive cash, bank, credit card, and e-wallet accounts with names, colors, optional icons, opening balances, current balances, and balance adjustments. Add cash, debit/credit card, bank transfer, e-wallet, and custom payment methods tied to an account where applicable. Allow multiple methods for one account. Clearly distinguish which account changed balance and how the payment was made. A card used as a method for an account and the corresponding liability balance must not create two deductions.
+
+Implementation tasks: schema and domain logic; server ownership and validation; UI and localization; regression coverage.
+
+Implementation update: Cash/bank/credit/wallet accounts, openings, calculated balances, default tied methods and archive safety written. Account edit UI, ordering, custom method management, negative adjustments and full reconciliation remain.
+
+Verification evidence: Cash and credit liability sanity fixture passes; server flow pending.
+
+## CAT-01
+
+Milestone: M1 | Priority: P0 | Dependencies: Previous milestone gate; shared financial and ownership invariants
+
+Status: In progress
+
+Acceptance criteria: Provide separate Expense and Income trees, each with a parent level and one level of subcategories. Create, edit, move, sort, archive, and safely reassign categories within the same type. Include `Uncategorized` for each tree. Every parent and child has an icon with a safe default, plus a user-selectable color. Seed editable expense categories such as Food, Transport, Housing, Utilities, Shopping, Health, and Entertainment, and income categories such as Salary, Freelance, Gifts, and Other. Prevent cycles, cross-type assignment, invisible orphaned children, and unsafe archiving when active recurrence references need attention.
+
+Implementation tasks: schema and domain logic; server ownership and validation; UI and localization; regression coverage.
+
+Implementation update: Separate trees, two-level parent validation, localized optional names, icons/colors and archive guards written. Edit/move/sort/reassignment UI and exhaustive safety tests remain.
+
+Verification evidence: Archive history domain check passes; UI not run.
+
+## LED-01
+
+Milestone: M1 | Priority: P0 | Dependencies: Previous milestone gate; shared financial and ownership invariants
+
+Status: In progress
+
+Acceptance criteria: Record, view, edit, duplicate, trash, and restore expenses, income, transfers, refunds, opening balances, and adjustments. Fields include amount, posting date, account, payment method when relevant, category/subcategory when relevant, optional payee or source, notes, and labels. Support pending and posted states for eligible records. Validate currency and signs, handle duplicates and concurrent updates, and carry consistent outcomes through transactions, accounts, reports, and backups.
+
+Implementation tasks: schema and domain logic; server ownership and validation; UI and localization; regression coverage.
+
+Implementation update: Expense/income/transfer/refund forms, posted/pending, version conflicts, duplicate/trash/restore actions, linked-refund guards and balanced entries written. Opening/negative adjustment editing and practical undo remain.
+
+Verification evidence: Sanity, pending/trash and over-refund tests pass; HTTP integration pending.
+
+## LED-02
+
+Milestone: M1 | Priority: P0 | Dependencies: Previous milestone gate; shared financial and ownership invariants
+
+Status: In progress
+
+Acceptance criteria: Build an account register and a unified ledger. Include search, date and amount ranges, filters for type, parent/child category, account, payment method, label, and status, sort, and pagination or accessible incremental loading. Preserve deep-linkable filters when navigating. Include helpful zero matches and distinctions between uncategorized and archived items.
+
+Implementation tasks: schema and domain logic; server ownership and validation; UI and localization; regression coverage.
+
+Implementation update: Unified register with search, dates, account/category/type/status, accessible load-more and partial URL state written. Amount ranges, payment/label filters, sort and full deep-link state remain.
+
+Verification evidence: Source only; browser persistence script prepared, not run.
+
+## DASH-01
+
+Milestone: M1 | Priority: P0 | Dependencies: Previous milestone gate; shared financial and ownership invariants
+
+Status: In progress
+
+Acceptance criteria: Build a comprehensive overview with Today, This Month, Last Month, This Year, and Custom periods. Include income, net expenses, net flow, account balances, spending by category and payment method, income sources, spending and income over time, largest expenses, recent transactions, and prior comparable period deltas. Use meaningful period comparisons, empty states, separate pending data, and consistent definitions. Support chart legends, accessible alternatives, and click-through to exact records. Use one calculation layer for totals across the app.
+
+Implementation tasks: schema and domain logic; server ownership and validation; UI and localization; regression coverage.
+
+Implementation update: Income/net-expense/net-flow summaries, accounts, category drill-down, time chart and recent records use shared calculation functions. Pending summary, income-source/method breakdowns, deltas, largest spending and exact chart period drill-down remain.
+
+Verification evidence: Shared financial core passes. Dashboard/browser parity not yet verified.
+
+## CFG-01
+
+Milestone: M1 | Priority: P0 | Dependencies: Previous milestone gate; shared financial and ownership invariants
+
+Status: In progress
+
+Acceptance criteria: Include profile and preferences, language/theme controls before and after signin, time zone, start-of-week display, password and session management, account-data export and deletion workflows, and clear handling of cloud copies. Require recent authentication and confirmation for sensitive operations. Document site data retention and backup-deletion behaviors. Keep private financial data out of cached signed-in HTML or publicly accessible pages.
+
+Implementation tasks: schema and domain logic; server ownership and validation; UI and localization; regression coverage.
+
+Implementation update: Language/theme/zone/currency/start-of-week preferences, signout and recent-auth guard written. Password/session management, account deletion, copy-retention policy and complete sensitive-operation UI remain.
+
+Verification evidence: Currency-change guard implemented; browser/security checks pending.
+
+## REC-01
+
+Milestone: M2 | Priority: P0 | Dependencies: Previous milestone gate; shared financial and ownership invariants
+
+Status: In progress
+
+Acceptance criteria: Create recurring expenses and income from scratch or from an existing transaction. Support weekly, monthly, yearly, and custom intervals in those units, plus daily where useful. Include start date, optional end date or occurrence count, next date preview, account, category, content, and amount. Choose manual confirmation by default or explicit automatic posting per rule. Treat a monthly date that does not exist as the last day of that month and resume the original day when it exists. Use an equivalent explicit February 29 rule and show it in the preview. Compute schedules in the configured local time zone and retain the intended due date after a worker restart.
+
+Implementation tasks: schema and domain logic; server ownership and validation; UI and localization; regression coverage.
+
+Implementation update: Daily/weekly/monthly/yearly rules, integer intervals, start date, optional end/count domain fields, manual default and explicit auto-post written. Rule edit, from-existing, preview, end/count controls remain.
+
+Verification evidence: 31st and leap-year core tests pass.
+
+## REC-02
+
+Milestone: M2 | Priority: P0 | Dependencies: Previous milestone gate; shared financial and ownership invariants
+
+Status: In progress
+
+Acceptance criteria: Build a recurring rules manager and due/upcoming list or calendar, with scheduled, due, overdue, posted, skipped, and paused states as appropriate. Enable skip, snooze, mark paid/received, resume, end, and edits to this occurrence or future occurrences. Preserve posted history. Store each occurrence with a unique rule plus original due-date identity. Apply worker and manual posting under the same uniqueness and transaction rules so retries, duplicate schedulers, and simultaneous actions cannot post twice. Show overdue items separately and test bounded catch-up after downtime.
+
+Implementation tasks: schema and domain logic; server ownership and validation; UI and localization; regression coverage.
+
+Implementation update: Due/upcoming/overdue list, mark paid/received, skip/pause/resume, stable occurrence identity, shared transaction mutation and bounded one-shot worker written. Snooze, this/future edit and true concurrency/restart scenarios remain.
+
+Verification evidence: Retry domain test and SQLite uniqueness pass; simultaneous worker/API test pending.
+
+## PLAN-01
+
+Milestone: M2 | Priority: P0 | Dependencies: Previous milestone gate; shared financial and ownership invariants
+
+Status: In progress
+
+Acceptance criteria: Add monthly overall and category budgets with planned, used, remaining, and exceeded states. Calculate usage from posted expenses net of applicable refunds. Parent budgets include child spending. When both parent and child limits are shown, present the child as a nested limit and count the underlying spending once in total. Include in-app budget warnings and privacy-conscious reminder settings.
+
+Implementation tasks: schema and domain logic; server ownership and validation; UI and localization; regression coverage.
+
+Implementation update: Overall/category monthly budgets calculate net-refund usage and parent inclusion. Explicit nested-limit presentation, reminder settings and threshold warnings remain.
+
+Verification evidence: Core usage checked in money fixture; planning UI not run.
+
+## DASH-02
+
+Milestone: M2 | Priority: P0 | Dependencies: Previous milestone gate; shared financial and ownership invariants
+
+Status: In progress
+
+Acceptance criteria: Add upcoming bills and income, overdue items, recurring commitments, monthly budget progress, and a forecast preview for the next 30 days. Keep projected values visually and semantically distinct from actuals. Separate scheduled, overdue, and posted occurrences. Link each card to the relevant Plan or Transactions view.
+
+Implementation tasks: schema and domain logic; server ownership and validation; UI and localization; regression coverage.
+
+Implementation update: Upcoming and overdue payments, budget progress and separate projected 30-day net-flow view written. More complete overview links/commitment widgets and forecast usability remain.
+
+Verification evidence: Source only; actual-vs-projected browser scenario pending.
+
+## BKP-01
+
+Milestone: M3 | Priority: P0 | Dependencies: Previous milestone gate; shared financial and ownership invariants
+
+Status: In progress
+
+Acceptance criteria: Export a complete per-workspace backup file. Use a consistent snapshot and versioned portable format with manifest, schema version, creation time, file inventory, data counts, integrity metadata, and an authenticated encrypted payload. Include accounts, methods, categories/icons, transactions and entries, labels, rules and occurrences, budgets, and user preferences. Extend the format to cover attachments and later finance data when those features ship. Exclude passwords, sessions, tokens, signing keys, other users’ records, and raw app secrets. Document the contract and provide a backup from an older supported schema as a test fixture. Offer independent transaction CSV export for spreadsheets. Clearly label CSV as a report export.
+
+Implementation tasks: schema and domain logic; server ownership and validation; UI and localization; regression coverage.
+
+Implementation update: Versioned authenticated encrypted envelope, manifest/inventory/counts, consistent aggregate export and formula-guarded CSV written. Fixture compatibility policy documented; package-dependent schema validation tests pending.
+
+Verification evidence: Cryptographic canonical roundtrip passes. Complete export endpoint not yet tested.
+
+## BKP-02
+
+Milestone: M3 | Priority: P0 | Dependencies: Previous milestone gate; shared financial and ownership invariants
+
+Status: In progress
+
+Acceptance criteria: Restore from an uploaded archive with recent authentication and explicit confirmation. Validate format, version, integrity, decryption, size limits, schema, money invariants, and references before changes. Preview the date, originating workspace facts without exposing unrelated account data, object counts, and impact. For launch, use atomic workspace-data replacement or restoration into an empty workspace. Capture a recoverable pre-restore snapshot, stage and check all data, stop conflicting writes or jobs while applying it, and ensure failure leaves current data usable. Preserve the destination account’s identity, current sessions, and Drive connection. Reset or reconcile scheduled work so old occurrences and backup jobs cannot duplicate postings. Reject corrupted files and unknown future schema versions with actionable errors. Test actual recovery into a clean environment.
+
+Implementation tasks: schema and domain logic; server ownership and validation; UI and localization; regression coverage.
+
+Implementation update: File/size/version/decryption/reference/money checks, preview, REPLACE confirmation, fresh session, optimistic revision and atomic deployment-key-wrapped pre-restore snapshot written. Complete HTTP clean-environment recovery and rollback tests remain.
+
+Verification evidence: Cryptographic failure checks pass; complete restore tests require dependencies.
+
+## DRV-01
+
+Milestone: M3 | Priority: P0 | Dependencies: Previous milestone gate; shared financial and ownership invariants
+
+Status: Planned
+
+Acceptance criteria: Let the authenticated user explicitly connect or disconnect a Google Drive account after signin, including users registered by email and password and users who choose a different Google account for backups. Use Google OAuth with server-side code exchange, CSRF-protected state, and offline authorization for background work. Keep Google identity signin scopes separate from Drive consent. Request least privilege with `drive.file` for app-created backups in a visible, app-managed folder. Use app-owned file IDs or metadata to identify managed files. Store refresh credentials encrypted, handle refresh, revocation, declined consent, quota, deleted folders/files, and reauthorization. Allow choosing a listed app-created backup for restore and keep local file upload available for a downloaded copy. Disconnecting stops jobs and removes local integration credentials. Clearly show that existing Drive files remain unless the user explicitly chooses deletion for app-managed copies.
+
+Implementation tasks: schema and domain logic; server ownership and validation; UI and localization; regression coverage.
+
+Implementation update: UI clearly discloses no connection. OAuth/token/folder/file service not yet implemented; operational tables and exact provider setup contract prepared. Both implementation work and external credentials remain.
+
+Verification evidence: No provider calls; not verified.
+
+## DRV-02
+
+Milestone: M3 | Priority: P0 | Dependencies: Previous milestone gate; shared financial and ownership invariants
+
+Status: Planned
+
+Acceptance criteria: Provide Backup Now, daily/weekly/monthly cloud schedules, selectable time and time zone, retention policy, and backup history. Display last verified backup, next scheduled run, failures, and actionable retry or reconnect states. Use a persistent scheduler, per-workspace job leases, stable schedule-slot IDs, idempotent writes, timeouts and bounded retry. Reconcile interrupted uploads without creating multiple files for the same backup slot. Keep history across service restarts. Confirm the cloud backup’s integrity before marking success or pruning older app-managed backups. Preserve a known-good backup on failure. Backups must run with the browser closed, and schedule times must handle time-zone changes and daylight-saving transitions predictably.
+
+Implementation tasks: schema and domain logic; server ownership and validation; UI and localization; regression coverage.
+
+Implementation update: Durable schedule/job tables reserved; cloud upload scheduling, leases, retention, interrupted-upload reconciliation and DST policy remain to implement after local gates.
+
+Verification evidence: No cloud backups run.
+
+## BKP-03
+
+Milestone: M3 | Priority: P0 | Dependencies: Previous milestone gate; shared financial and ownership invariants
+
+Status: In progress
+
+Acceptance criteria: Encrypt portable backups using a user-chosen recovery passphrase, a standard password KDF with unique salt, and authenticated encryption from maintained libraries. Use a random nonce and authenticated format metadata. Prompt and explain recovery during setup. Manual backups need not retain the passphrase. When scheduled backups are enabled, explicitly explain that unattended jobs require server-accessible backup key material. Store an equivalent derived key, or a passphrase when strictly needed by the format, only as a credential wrapped by a separate deployment key or managed secret store. Apply the same protection to credentials for Drive. Include algorithm, KDF parameters, key/version metadata, and a tested recovery path for older archives. Do not log keys or use a default password. Explain that changing the passphrase affects future backups and existing encrypted archives still need their original recovery passphrase. Establish a documented process for operator database backups using SQLite’s consistent backup APIs, covering stored files as applicable and testing recovery separately from the per-user archive.
+
+Implementation tasks: schema and domain logic; server ownership and validation; UI and localization; regression coverage.
+
+Implementation update: PBKDF2/AES-GCM, random salt/nonce/authenticated metadata, passphrase rules, deployment-key wrapper and consistent operator backup command written. Scheduled derived-key consent/storage, historical format fixture on next schema and operator recovery drill remain.
+
+Verification evidence: Cryptographic tests pass; operator backup and complete restored model not yet verified.
+
+## REL-01
+
+Milestone: M3 | Priority: P0 | Dependencies: Previous milestone gate; shared financial and ownership invariants
+
+Status: Blocked
+
+Acceptance criteria: Finish performance checks, accessibility and RTL review, signed-in and public page metadata, docs, logging, health checks, CI, deployment, email, Google OAuth setup, scheduling, persistent storage, and recovery runbooks. Document Google credentials, redirect URLs, consent setup, required deployment secrets, and local substitutes. Build an account data deletion flow that stops future jobs and says which server or Drive copies may remain under the applicable retention settings. Test backup and restore from a genuine linked Google Drive account on a real deployment before marking the integration verified for launch.
+
+Implementation tasks: schema and domain logic; server ownership and validation; UI and localization; regression coverage.
+
+Implementation update: Full build and UI gates blocked by dependency-install restriction. Deployment, email/Google setup and recovery docs prepared; health endpoint, retention/deletion, full CI and real-provider/device smoke tests remain.
+
+Verification evidence: Exact blocked commands and native checks recorded in VERIFICATION.md.
+
+## REP-01
+
+Milestone: M4 | Priority: P1 | Dependencies: Previous milestone gate; shared financial and ownership invariants
+
+Status: Planned
+
+Acceptance criteria: Add a reporting workspace with saved periods and filters, category and subcategory trends, income sources, account versus payment method breakdowns, cash flow, budget variance, calendar view, monthly and yearly comparisons, and drill-down. Provide accessible print layouts and CSV exports consistent with the selected filters.
+
+Implementation tasks: schema and domain logic; server ownership and validation; UI and localization; regression coverage.
+
+Verification evidence: Not yet run.
+
+## IMP-01
+
+Milestone: M4 | Priority: P1 | Dependencies: Previous milestone gate; shared financial and ownership invariants
+
+Status: Planned
+
+Acceptance criteria: Add bank statement or app-export CSV import with field mapping, date/number formats, preview, duplicate candidates, row validation, and actionable errors. Ask the user to map importing accounts and review transfers before import. Save compatible mapping presets, keep provenance and batch IDs, support idempotent retries, and allow atomic rollback of an import subject to handling any subsequent edits. Test multiple CSV locales and guard spreadsheet exports against formula execution from user-provided text.
+
+Implementation tasks: schema and domain logic; server ownership and validation; UI and localization; regression coverage.
+
+Verification evidence: Not yet run.
+
+## LED-03
+
+Milestone: M4 | Priority: P1 | Dependencies: Previous milestone gate; shared financial and ownership invariants
+
+Status: Planned
+
+Acceptance criteria: Add split transactions with exact allocation totals, saved templates, quick duplicate, favorite categories, suggested recent payees, saved filters, and safe bulk recategorization, tagging and trash with a preview and undo where practical. Handle refunds against split allocations and retain source lineage. Add receipt attachments with upload limits, private ownership checks, thumbnails, delete controls, and matching backup/restore behavior.
+
+Implementation tasks: schema and domain logic; server ownership and validation; UI and localization; regression coverage.
+
+Verification evidence: Not yet run.
+
+## PLAN-02
+
+Milestone: M4 | Priority: P1 | Dependencies: Previous milestone gate; shared financial and ownership invariants
+
+Status: Planned
+
+Acceptance criteria: Add per-category budget rollover by explicit choice, configurable monthly cycles, one-off budgets, known upcoming subscription commitments, and savings targets with contribution tracking. Ensure rollover and comparison logic avoid category double counting. Use actual transfers or explicit allocations for goal contributions. Disclose projected amounts and uncertainty in the cash flow forecast.
+
+Implementation tasks: schema and domain logic; server ownership and validation; UI and localization; regression coverage.
+
+Verification evidence: Not yet run.
+
+## UX-01
+
+Milestone: M4 | Priority: P1 | Dependencies: Previous milestone gate; shared financial and ownership invariants
+
+Status: Planned
+
+Acceptance criteria: Add installable PWA affordances, accessible shortcuts, CSV/XLSX export where justified, and optional email or web reminders that protect financial privacy. Document the network requirement clearly. Keep financial routes and API results out of shared or service-worker caches unless a separately reviewed offline design is implemented.
+
+Implementation tasks: schema and domain logic; server ownership and validation; UI and localization; regression coverage.
+
+Verification evidence: Not yet run.
+
+## FX-01
+
+Milestone: M5 | Priority: P2 | Dependencies: Previous milestone gate; shared financial and ownership invariants
+
+Status: Planned
+
+Acceptance criteria: Add multi-currency accounts, manual or provider-supplied rates with source/time, historical report conversion, rounding policy, and balanced cross-currency transfers with separate fees. Preserve original and converted values and record the applied rate. Require a rate or explicitly show missing data. Migrate existing workspaces and old backups with numerically stable results.
+
+Implementation tasks: schema and domain logic; server ownership and validation; UI and localization; regression coverage.
+
+Verification evidence: Not yet run.
+
+## ACC-02
+
+Milestone: M5 | Priority: P2 | Dependencies: Previous milestone gate; shared financial and ownership invariants
+
+Status: Planned
+
+Acceptance criteria: Add bank reconciliation with cleared/uncleared states, ending-balance checks, discrepancy review, statement import matching, attachments, and a history of reconciliation changes. Add credit card due dates, statement cycles, and installment tracking with transparent treatment for principal and fees. Include liabilities in a net worth trend and distinguish historical recorded balances from estimates.
+
+Implementation tasks: schema and domain logic; server ownership and validation; UI and localization; regression coverage.
+
+Verification evidence: Not yet run.
+
+## INS-01
+
+Milestone: M5 | Priority: P2 | Dependencies: Previous milestone gate; shared financial and ownership invariants
+
+Status: Planned
+
+Acceptance criteria: Add rule-based auto-categorization with previews, merchant aliases, duplicate suggestions, month-end review, and explainable spending change notifications. Keep all suggestions editable and auditable and avoid sending financial details to an external model by default.
+
+Implementation tasks: schema and domain logic; server ownership and validation; UI and localization; regression coverage.
+
+Verification evidence: Not yet run.
+
+## EXP-01
+
+Milestone: M6 | Priority: P3 | Dependencies: Previous milestone gate; shared financial and ownership invariants
+
+Status: Planned
+
+Acceptance criteria: Test demand and feasibility for household workspaces with invite/roles, offline capture and conflict resolution, native mobile wrappers, and bank connectivity using authorized providers with consent and reconciliation. Define per-feature security and data ownership prerequisites. Stay within single-user scope until these are approved.
+
+Implementation tasks: schema and domain logic; server ownership and validation; UI and localization; regression coverage.
+
+Verification evidence: Not yet run.
+
+## EXP-02
+
+Milestone: M6 | Priority: P3 | Dependencies: Previous milestone gate; shared financial and ownership invariants
+
+Status: Planned
+
+Acceptance criteria: Evaluate optional receipt OCR or AI-assisted categorization using opt-in inputs and reviewed suggestions. Benchmark it against deterministic rules and report extraction accuracy, correction rate, latency, and cost. Keep users in control of storage, external data sharing, and categorization. Never allow an AI model to set balances, create postings, or replace backups without an explicit user action and deterministic validation.
+
+Implementation tasks: schema and domain logic; server ownership and validation; UI and localization; regression coverage.
+
+Verification evidence: Not yet run.
+
+## EXP-03
+
+Milestone: M6 | Priority: P3 | Dependencies: Previous milestone gate; shared financial and ownership invariants
+
+Status: Planned
+
+Acceptance criteria: Evaluate self-host distribution or paid hosted subscriptions after usage feedback. Document who would pay, what feature merits payment, support costs, and effects on ownership and export. Keep all user data exportable and portable across editions.
+
+Implementation tasks: schema and domain logic; server ownership and validation; UI and localization; regression coverage.
+
+Verification evidence: Not yet run.
+
+## Latest verification correction
+
+Earlier per-item notes describe work before dependency access recovered. Authoritative current results are in VERIFICATION.md. M0 is verified locally. The driver is Node 24 SQLite (DECISIONS.md), and a lockfile exists. AUTH-01 has verified local signup/email/reset/revocation and two-user isolation; Google and deliberate linking remain open. BKP-01/02/03 now have authenticated preview/restore/rollback/snapshot tests. Charts use actual totals and exact period drill-downs. No public launch acceptance is implied.
