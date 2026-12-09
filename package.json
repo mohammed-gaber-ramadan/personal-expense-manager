@@ -2,12 +2,13 @@
   "name": "personal-expense-manager",
   "version": "0.1.0",
   "private": true,
+  "main": "electron/main.cjs",
   "engines": {
     "node": ">=24.0.0 <25"
   },
   "scripts": {
     "dev": "next dev",
-    "build": "next build && node scripts/preview.mjs",
+    "build": "next build && node scripts/preview.mjs && node --check electron/main.cjs",
     "start": "next start",
     "db:migrate": "node --env-file-if-exists=.env.local --import tsx scripts/migrate.ts",
     "db:seed": "node --env-file-if-exists=.env.local --import tsx scripts/seed.ts",
@@ -21,26 +22,28 @@
     "setup": "node scripts/setup.mjs",
     "check:i18n": "tsx scripts/i18n-check.ts",
     "check:browser": "node scripts/browser-check.mjs && node scripts/m1-browser-check.mjs",
-    "check:server": "node scripts/server-browser-check.mjs"
+    "check:server": "node scripts/server-browser-check.mjs",
+    "preview:desktop": "electron ."
   },
   "dependencies": {
-    "next": "^16.0.0",
-    "react": "^19.2.0",
-    "react-dom": "^19.2.0",
     "better-auth": "^1.4.0",
     "lucide-react": "^0.468.0",
-    "zod": "^4.1.0",
-    "nodemailer": "^7.0.0"
+    "next": "^16.0.0",
+    "nodemailer": "^7.0.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "zod": "^4.1.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.10.0",
+    "@playwright/test": "^1.56.0",
     "@types/node": "^24.0.0",
+    "@types/nodemailer": "^7.0.0",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
-    "@types/nodemailer": "^7.0.0",
-    "typescript": "^5.9.0",
-    "tsx": "^4.20.0",
+    "electron": "^39.8.10",
     "prettier": "^3.6.0",
-    "@playwright/test": "^1.56.0",
-    "@axe-core/playwright": "^4.10.0"
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.0"
   }
 }
