@@ -1,7 +1,13 @@
-REL-01: prepare v0.3.0 release notes, changelog and version
+CFG-01 DASH-01 BKP-01 FND-03: colour themes, interactive charts, 26 currencies, site icon
 
-- docs/releases/v0.3.0.md: highlights, upgrade notes, verification, known limitations.
-- CHANGELOG.md covering v0.1.0 to v0.3.0 (matches src/lib/release.ts).
-- package.json version 0.3.0; README points to the current release.
+- Six colour themes (Evergreen default, Ocean, Indigo, Sunset, Graphite, Rose),
+  each light and dark, saved in the profile and applied before first paint.
+- Interactive cash-flow chart (day/week/month buckets, tooltips, keyboard, series
+  toggles, bars/area/table, drill-down) and interactive spending donut.
+- 26 reporting currencies with ISO decimals; confirmed currency change keeps
+  face values and rescales minor units exactly.
+- Favicon, SVG icon, apple-touch icon and web manifest.
+- Fix: backups with adjustments or archived payment methods now restore.
+- 30 tests; 188 browser screen checks incl. every theme light/dark; 16 flows.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

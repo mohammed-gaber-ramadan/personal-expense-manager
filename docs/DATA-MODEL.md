@@ -21,3 +21,10 @@ Known architecture limit: projections are rebuilt for each aggregate write. This
 - Category `uncategorized-income`: the income tree's protected Uncategorized, added by `upgradeState` to existing workspaces, demo data and restored archives; `uncategorized` and `uncategorized-income` cannot be archived.
 - Display order of accounts and categories is the stored array order (changed by `moveAccount` / `moveCategory`, which only swap visible siblings).
 - `reassignCategory` moves transactions, recurring rules and budgets to an active category of the same type, then archives the source; when both categories have a budget for the same month, the target's budget is kept.
+
+## v0.4.0 additions (no SQL migration needed)
+
+- `Preferences.palette`: one of `evergreen` (default when missing), `ocean`, `indigo`, `amber` (shown as "Sunset"), `graphite`, `rose`. Saved with the profile, included in portable backups, mirrored to the browser's `pem-display` so the theme is applied before first paint.
+- Reporting currencies: 26 ISO 4217 codes (`CURRENCY_DIGITS` in `src/lib/finance.ts`). Amounts are integers in the currency's smallest unit: 2 decimals for most, 3 for KWD, BHD, OMR, JOD, IQD, LYD, TND, 0 for JPY.
+- Currency change rule: with no records the currency changes freely. With records, the `preferences` action requires `confirmCurrencyChange: true`; every transaction (amount, entries, currency code), recurring rule and budget keeps its face value and is rescaled by 10^(new digits − old digits). Moving to fewer decimals is refused when any amount would lose a fraction. No exchange rate is applied; real conversion belongs to FX-01.
+- Backup schema now accepts `palette`, `direction` on adjustments and `archived` on payment methods (earlier archives without them still restore).

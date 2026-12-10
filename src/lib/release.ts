@@ -1,5 +1,5 @@
 /** Product version and "What's new" history shown in the guide and on the home page. */
-export const VERSION = "0.3.0";
+export const VERSION = "0.4.0";
 export const RELEASE_STAGE = {
   en: "Preview — not yet publicly launched",
   ar: "نسخة تجريبية — لم تُطلق للعامة بعد",
@@ -13,6 +13,33 @@ export interface Release {
 }
 
 export const RELEASES: Release[] = [
+  {
+    version: "0.4.0",
+    date: "2026-12-10",
+    title: { en: "Your colours, your currency", ar: "ألوانك وعملتك" },
+    items: [
+      {
+        en: "Six colour themes — Evergreen, Ocean, Indigo, Sunset, Graphite and Rose — each with light and dark layouts, saved to your profile.",
+        ar: "ست سمات ألوان — الأخضر الهادئ والمحيط والنيلي والغروب والجرافيت والوردي — لكل منها تصميم فاتح وداكن، وتُحفظ في ملفك.",
+      },
+      {
+        en: "Interactive charts: hover or use the keyboard for details, hide series, switch between bars, area and a table, and open the exact records.",
+        ar: "رسوم تفاعلية: مرّر أو استخدم لوحة المفاتيح للتفاصيل، وأخفِ البيانات، وبدّل بين الأعمدة والمساحة والجدول، وافتح السجلات المطابقة.",
+      },
+      {
+        en: "26 currencies, including 3-decimal ones like KWD and BHD; change your currency at any time with a clear confirmation.",
+        ar: "26 عملة، منها عملات بثلاث خانات عشرية مثل الدينار الكويتي والبحريني؛ وغيّر عملتك متى شئت مع تأكيد واضح.",
+      },
+      {
+        en: "Site icon in the browser tab, on phone home screens and as an installable app icon.",
+        ar: "أيقونة للموقع في تبويب المتصفح وعلى شاشة الهاتف وكأيقونة تطبيق قابل للتثبيت.",
+      },
+      {
+        en: "Fixed: backups that contained balance adjustments or archived payment methods could not be restored.",
+        ar: "إصلاح: تعذّرت استعادة النسخ التي تحتوي تسويات رصيد أو وسائل دفع مؤرشفة.",
+      },
+    ],
+  },
   {
     version: "0.3.0",
     date: "2026-12-10",

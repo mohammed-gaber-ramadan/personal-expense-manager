@@ -1,4 +1,4 @@
-import { METHOD_TYPES, type State } from "./model";
+import { METHOD_TYPES, PALETTES, type State } from "./model";
 import {
   makeTransaction,
   postOccurrence,
@@ -6,6 +6,8 @@ import {
   validDate,
   balance,
   SYSTEM_CATEGORIES,
+  CURRENCY_CODES,
+  changeCurrency,
 } from "./finance";
 import { z } from "zod";
 const id = z.string().min(1).max(100),
@@ -343,10 +345,15 @@ export function applyAction(s: State, action: string, raw: unknown) {
         name: text,
         language: z.enum(["en", "ar"]),
         theme: z.enum(["light", "dark", "system"]),
-        currency: z.enum(["EGP", "USD", "SAR", "AED", "EUR"]),
+        palette: z.enum(PALETTES).default("evergreen"),
+        currency: z
+          .string()
+          .refine((c) => CURRENCY_CODES.includes(c), "Unsupported currency."),
         timezone: z.string(),
         weekStart: z.enum(["monday", "saturday", "sunday"]),
         onboarded: z.boolean(),
+        /** Required when records exist and the currency changes: amounts keep their face value. */
+        confirmCurrencyChange: z.boolean().optional(),
       })
       .parse(raw);
     try {
@@ -354,11 +361,16 @@ export function applyAction(s: State, action: string, raw: unknown) {
     } catch {
       throw Error("Invalid time zone.");
     }
-    if (s.transactions.length && p.currency !== s.preferences.currency)
-      throw Error(
-        "Historical currency cannot change. Create a new empty workspace instead.",
-      );
-    s.preferences = p;
+    const { confirmCurrencyChange, ...preferences } = p;
+    if (p.currency !== s.preferences.currency) {
+      const used = s.transactions.length + s.rules.length + s.budgets.length;
+      if (used && !confirmCurrencyChange)
+        throw Error(
+          "Confirm the currency change: existing amounts keep their numbers and are not converted.",
+        );
+      changeCurrency(s, p.currency);
+    }
+    s.preferences = preferences;
   } else throw Error("Unsupported action.");
   return s;
 }

@@ -1,6 +1,6 @@
-import type { State } from "./model";
+import { PALETTES, type State } from "./model";
 import { z } from "zod";
-import { validDate } from "./finance";
+import { validDate, CURRENCY_CODES, plainAmount } from "./finance";
 import { encryptArchive, decryptArchive } from "./archive-crypto";
 export async function encryptBackup(state: State, passphrase: string) {
   return encryptArchive(
@@ -64,7 +64,8 @@ const shape = z
         name: str,
         language: z.enum(["en", "ar"]),
         theme: z.enum(["light", "dark", "system"]),
-        currency: z.enum(["EGP", "USD", "SAR", "AED", "EUR"]),
+        palette: z.enum(PALETTES).optional(),
+        currency: z.string().refine((c) => CURRENCY_CODES.includes(c)),
         timezone: str,
         weekStart: str,
         onboarded: z.boolean(),
@@ -83,7 +84,15 @@ const shape = z
         .strict(),
     ),
     methods: z.array(
-      z.object({ id: ident, name: str, accountId: ident, type: str }).strict(),
+      z
+        .object({
+          id: ident,
+          name: str,
+          accountId: ident,
+          type: str,
+          archived: z.boolean().optional(),
+        })
+        .strict(),
     ),
     categories: z.array(
       z
@@ -123,6 +132,7 @@ const shape = z
           notes: str,
           labels: z.array(str),
           originalId: ident.optional(),
+          direction: z.enum(["increase", "decrease"]).optional(),
           entries: z
             .array(z.object({ accountId: ident, amount: amt }).strict())
             .length(2),
@@ -209,7 +219,11 @@ export function validateState(raw: unknown): asserts raw is State {
       throw Error(
         "Transaction references a missing account or invalid currency.",
       );
-    const sign = ["expense", "transfer"].includes(t.type) ? -1 : 1;
+    const sign =
+      ["expense", "transfer"].includes(t.type) ||
+      (t.type === "adjustment" && t.direction === "decrease")
+        ? -1
+        : 1;
     const creditOpening =
       t.type === "opening" &&
       s.accounts.find((a) => a.id === t.accountId)?.type === "credit";
@@ -303,7 +317,7 @@ export function csv(state: State, transactions = state.transactions) {
         .map((t) => [
           t.date,
           t.type,
-          (t.amount / 100).toFixed(2),
+          plainAmount(t.amount, t.currency),
           t.currency,
           state.accounts.find((a) => a.id === t.accountId)?.name,
           state.categories.find((c) => c.id === t.categoryId)?.name,

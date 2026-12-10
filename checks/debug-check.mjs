@@ -1,4 +1,4 @@
-// Diagnostic: phone menu final position, add form and settings at phone width (synthetic demo only).
+// Diagnostic for the overview chart hover (synthetic demo only).
 import { chromium } from "@playwright/test";
 import { createServer } from "node:http";
 import { readFileSync, existsSync } from "node:fs";
@@ -15,28 +15,21 @@ const server = createServer((req, res) => {
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
 const base = `http://127.0.0.1:${server.address().port}`;
 const b = await chromium.launch({ channel: "msedge" });
-for (const lang of ["en", "ar"]) {
-  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, colorScheme: lang === "ar" ? "dark" : "light" });
-  const p = await ctx.newPage();
-  await p.goto(base + "/?demo=1");
-  await p.locator(".summary-card").first().waitFor();
-  if (lang === "ar") {
-    await p.getByRole("button", { name: "Change language", exact: true }).click();
-    await p.waitForFunction(() => document.documentElement.dir === "rtl");
-  }
-  await p.locator(".menu-button").click();
-  await p.waitForTimeout(600);
-  console.log(lang, JSON.stringify(await p.locator("dialog.mobile-menu").boundingBox()));
-  await p.screenshot({ path: `checks/m1/phone-menu-${lang}.png` });
-  await p.keyboard.press("Escape");
-  await p.locator(".mobile-add").click();
-  await p.waitForTimeout(400);
-  await p.screenshot({ path: `checks/m1/phone-add-${lang}.png` });
-  await p.keyboard.press("Escape");
-  await p.goto(base + "/?demo=1&view=settings");
-  await p.locator(".security-preview").scrollIntoViewIfNeeded();
-  await p.screenshot({ path: `checks/m1/phone-settings-${lang}.png` });
-  await ctx.close();
-}
+const p = await (await b.newContext({ viewport: { width: 1440, height: 1000 } })).newPage();
+await p.goto(base + "/?demo=1");
+const chart = p.locator(".flow-chart-v2").first();
+await chart.waitFor();
+const box = await chart.boundingBox();
+console.log("box", JSON.stringify(box), "svg", JSON.stringify(await p.locator(".flow-chart-v2 svg").first().boundingBox()));
+console.log("hits", await p.locator(".chart-hit").count());
+const x = box.x + box.width * 0.06, y = box.y + box.height / 2;
+console.log("element at point:", await p.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return e?.tagName + "." + e?.getAttribute("class"); }, [x, y]));
+await p.mouse.move(x, y);
+await p.waitForTimeout(300);
+console.log("tooltips", await p.locator(".chart-tooltip").count());
+await p.mouse.move(x + 200, y, { steps: 5 });
+await p.waitForTimeout(300);
+console.log("tooltips after move", await p.locator(".chart-tooltip").count());
+await p.screenshot({ path: "checks/m1/debug-chart.png", clip: { x: box.x - 20, y: box.y - 80, width: box.width + 40, height: box.height + 100 } });
 await b.close();
 server.close();

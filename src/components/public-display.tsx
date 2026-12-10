@@ -18,6 +18,7 @@ export function usePublicDisplay() {
         return JSON.parse(localStorage.getItem("pem-display") || "{}") as {
           language?: Lang;
           theme?: ThemePref;
+          palette?: string;
         };
       } catch {
         return {};
@@ -25,6 +26,7 @@ export function usePublicDisplay() {
     };
     const p = read();
     setLang(p.language === "ar" ? "ar" : "en");
+    document.documentElement.dataset.palette = p.palette || "evergreen";
     const m = matchMedia("(prefers-color-scheme: dark)");
     const apply = () => {
       const pref = read().theme || "system";

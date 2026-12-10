@@ -508,6 +508,201 @@ try {
     },
   );
 
+  // v0.4.0: every colour theme in light and dark — overview (charts) and settings (picker).
+  const paletteNames = {
+    evergreen: "Evergreen",
+    ocean: "Ocean",
+    indigo: "Indigo",
+    amber: "Sunset",
+    graphite: "Graphite",
+    rose: "Rose",
+  };
+  for (const [palette, label] of Object.entries(paletteNames))
+    for (const theme of ["light", "dark"])
+      for (const width of (process.env.THEME_WIDTHS || "390,1440")
+        .split(",")
+        .map(Number)) {
+        const ctx = await browser.newContext({
+          viewport: { width, height: 900 },
+          colorScheme: theme,
+        });
+        const p = await ctx.newPage();
+        const errors = [];
+        p.on("pageerror", (e) => errors.push(e.message));
+        await p.goto(`${base}/?demo=1&view=settings`);
+        await p.getByRole("radio", { name: new RegExp("^" + label) }).click();
+        await p.waitForFunction(
+          (x) => document.documentElement.dataset.palette === x,
+          palette,
+        );
+        for (const view of ["overview", "settings"]) {
+          await p.goto(`${base}/?demo=1&view=${view}`);
+          await p.locator("h1").first().waitFor();
+          await p.waitForTimeout(900);
+          await p.screenshot({
+            path: `checks/m1/theme-${palette}-${theme}-${view}-${width}.png`,
+            fullPage: view === "overview",
+          });
+          const facts = await p.evaluate(() => ({
+            overflow: document.documentElement.scrollWidth > innerWidth + 1,
+            palette: document.documentElement.dataset.palette,
+            theme: document.documentElement.dataset.theme,
+          }));
+          const a11y = await new AxeBuilder({ page: p })
+            .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+            .analyze();
+          report.screens.push({
+            view: `${view}:${palette}`,
+            width,
+            language: "en",
+            theme,
+            ...facts,
+            errors: [...errors],
+            violations: a11y.violations.map((v) => ({
+              id: v.id,
+              impact: v.impact,
+              targets: v.nodes.slice(0, 3).map((n) => n.target.join(" ")),
+            })),
+          });
+        }
+        await ctx.close();
+      }
+
+  await flow(
+    "Colour theme is saved and comes back after reload and on the home page",
+    async () => {
+      const ctx = await browser.newContext({
+        viewport: { width: 1280, height: 900 },
+      });
+      const p = await ctx.newPage();
+      await p.goto(`${base}/?demo=1&view=settings`);
+      await p.getByRole("radio", { name: /^Indigo/ }).click();
+      await p.waitForFunction(
+        () => document.documentElement.dataset.palette === "indigo",
+      );
+      await p.reload();
+      await p.locator("h1").first().waitFor();
+      const afterReload = await p.evaluate(
+        () => document.documentElement.dataset.palette,
+      );
+      const saved = await p.evaluate(
+        () =>
+          JSON.parse(localStorage.getItem("pem-demo-v1")).preferences.palette,
+      );
+      await p.goto(`${base}/welcome/`);
+      const home = await p.evaluate(
+        () => document.documentElement.dataset.palette,
+      );
+      await ctx.close();
+      if (afterReload !== "indigo" || saved !== "indigo" || home !== "indigo")
+        throw Error(JSON.stringify({ afterReload, saved, home }));
+      return "indigo saved in preferences, applied after reload and on the home page";
+    },
+  );
+
+  await flow(
+    "Charts: tooltip on hover, series toggle, area mode, keyboard Enter opens records, donut centre",
+    async () => {
+      const ctx = await browser.newContext({
+        viewport: { width: 1440, height: 1000 },
+      });
+      const p = await ctx.newPage();
+      await p.goto(`${base}/?demo=1`);
+      const chart = p.locator(".flow-chart-v2").first();
+      await chart.waitFor();
+      const box = await chart.boundingBox();
+      await p.mouse.move(box.x + box.width * 0.25, box.y + box.height / 2);
+      const tip = await p.locator(".chart-tooltip").innerText();
+      if (!/Income/.test(tip)) throw Error("No tooltip: " + tip);
+      await p
+        .getByRole("button", { name: "Income", exact: true })
+        .first()
+        .click();
+      if ((await p.locator(".bar-income").count()) !== 0)
+        throw Error("Income still shown");
+      await p
+        .getByRole("button", { name: "Income", exact: true })
+        .first()
+        .click();
+      await p.getByRole("button", { name: "Area", exact: true }).click();
+      if (!(await p.locator(".area-income").count())) throw Error("No area");
+      await p.getByRole("button", { name: "Table", exact: true }).click();
+      const rows = await p.locator(".chart-table tbody tr").count();
+      await p.getByRole("button", { name: "Table", exact: true }).click();
+      await p.locator(".donut-legend button").first().hover();
+      const centre = await p.locator(".donut-label").innerText();
+      if (!/of spending/.test(centre)) throw Error("Donut centre: " + centre);
+      await p.locator(".flow-chart-v2").first().focus();
+      await p.keyboard.press("ArrowRight");
+      await p.keyboard.press("Enter");
+      await p.waitForFunction(
+        () =>
+          location.search.includes("view=transactions") &&
+          location.search.includes("period=custom"),
+      );
+      const url = new URL(p.url()).search;
+      await ctx.close();
+      return `tooltip shown; toggles, area and table (${rows} rows) work; donut centre "${centre.replace(/\s+/g, " ")}"; Enter opened ${url}`;
+    },
+  );
+
+  await flow(
+    "Currency: choose USD with confirmation; amounts keep their numbers",
+    async () => {
+      const ctx = await browser.newContext({
+        viewport: { width: 1280, height: 900 },
+      });
+      const p = await ctx.newPage();
+      await p.goto(`${base}/?demo=1&view=settings`);
+      await p.locator('select[name="currency"]').selectOption("USD");
+      await p.getByText("I understand that amounts are not converted.").click();
+      await p.getByRole("button", { name: "Save preferences" }).click();
+      await p.waitForFunction(
+        () =>
+          JSON.parse(localStorage.getItem("pem-demo-v1")).preferences
+            .currency === "USD",
+      );
+      await p.goto(`${base}/?demo=1`);
+      const income = await p
+        .locator(".summary-card .metric-value")
+        .first()
+        .innerText();
+      await ctx.close();
+      if (!/38,000\.00/.test(income) || !/\$|US/.test(income))
+        throw Error("Income shows " + income);
+      return "income now " + income.replace(/\s/g, " ");
+    },
+  );
+
+  await flow(
+    "Site icon: favicon, SVG icon, apple touch icon and manifest are linked and served",
+    async () => {
+      const ctx = await browser.newContext();
+      const p = await ctx.newPage();
+      await p.goto(`${base}/welcome/`);
+      const links = await p.evaluate(() =>
+        [
+          ...document.querySelectorAll(
+            'link[rel~="icon"], link[rel="apple-touch-icon"], link[rel="manifest"]',
+          ),
+        ].map((l) => l.getAttribute("href")),
+      );
+      for (const href of [
+        "/favicon.ico",
+        "/icon.svg",
+        "/apple-touch-icon.png",
+        "/manifest.webmanifest",
+      ]) {
+        if (!links.some((l) => l?.startsWith(href)))
+          throw Error("Missing link " + href + " in " + links);
+        const r = await p.request.get(base + href);
+        if (r.status() !== 200) throw Error(href + " status " + r.status());
+      }
+      await ctx.close();
+      return links.join(", ");
+    },
+  );
+
   report.flows.push({
     flow: "no page errors during flows",
     passed: !pageErrors.length,

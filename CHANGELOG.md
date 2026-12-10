@@ -2,6 +2,14 @@
 
 All notable changes. Versions follow `src/lib/release.ts`, which also feeds the in-app "What's new". Detailed notes live in `docs/releases/`.
 
+## [0.4.0] — unreleased (branch `feature/themes-charts-currency`, awaiting owner review) — Your colours, your currency
+
+- Six colour themes (Evergreen default, Ocean, Indigo, Sunset, Graphite, Rose), each with light and dark layouts; the choice is saved in the profile and applied before first paint on every device.
+- Interactive charts: cash-flow chart by day, week or month with tooltips, keyboard navigation, series toggles, bars/area/table views and click-through to records; interactive spending donut.
+- 26 reporting currencies with correct decimals (KWD, BHD, OMR, JOD, TND, LYD, IQD use 3; JPY uses 0). Changing currency with records requires confirmation; amounts keep their face value and are not converted at an exchange rate.
+- Site icon: favicon, SVG icon, apple-touch icon and web app manifest.
+- Fixed: encrypted backups containing balance adjustments or archived payment methods failed validation on restore.
+
 ## [0.3.0] — 2026-12-10 — Easier on phones, faster to add
 
 - Full-height phone main menu with every section, language and theme.

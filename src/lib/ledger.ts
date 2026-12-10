@@ -1,4 +1,5 @@
 import type { State, Transaction } from "./model";
+import { minor, plainAmount } from "./finance";
 
 /** Every ledger filter, kept in the address bar so a filtered view can be shared or reopened (LED-02). */
 export interface LedgerFilters {
@@ -48,15 +49,18 @@ export function activeFilterCount(f: LedgerFilters) {
   ).length;
 }
 
-/** Amount text in major units ("12.5") to minor units, or null when empty/invalid. */
-function bound(text: string) {
-  const s = text
-    .trim()
-    .replace(/[٠-٩]/g, (c) => String(c.charCodeAt(0) - 1632))
-    .replace("٫", ".");
-  if (!/^\d{1,10}(\.\d{1,2})?$/.test(s)) return null;
-  const [a, b = ""] = s.split(".");
-  return Number(a) * 100 + Number(b.padEnd(2, "0"));
+/** Amount text in major units ("12.5") to minor units of the workspace currency, or null when empty/invalid. */
+function bound(text: string, currency: string) {
+  if (!text.trim()) return null;
+  try {
+    return minor(text, currency);
+  } catch {
+    return text
+      .trim()
+      .replace(/[٠-٩]/g, (c) => String(c.charCodeAt(0) - 1632)) === "0"
+      ? 0
+      : null;
+  }
 }
 
 export function allLabels(state: State) {
@@ -76,8 +80,9 @@ export function filterLedger(
   to: string,
   name: (categoryId?: string) => string = () => "",
 ): Transaction[] {
-  const min = bound(f.min),
-    max = bound(f.max),
+  const currency = state.preferences.currency;
+  const min = bound(f.min, currency),
+    max = bound(f.max, currency),
     q = f.q.trim().toLowerCase();
   const parent = new Map(state.categories.map((c) => [c.id, c.parentId]));
   const list = state.transactions.filter((x) => {
@@ -113,7 +118,7 @@ export function filterLedger(
     if (max !== null && x.amount > max) return false;
     if (q) {
       const hay =
-        `${x.payee} ${x.notes} ${name(x.categoryId)} ${x.labels.join(" ")} ${(x.amount / 100).toFixed(2)}`.toLowerCase();
+        `${x.payee} ${x.notes} ${name(x.categoryId)} ${x.labels.join(" ")} ${plainAmount(x.amount, currency)}`.toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;

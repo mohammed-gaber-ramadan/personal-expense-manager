@@ -4,12 +4,15 @@ import type { State, Transaction, Kind } from "@/lib/model";
 import { demoState } from "@/lib/demo";
 import {
   money,
+  plainAmount,
+  CURRENCY_CODES,
   totals,
   balance,
   categoryUsage,
   minor,
   occurrences,
-  timeSeries,
+  flowSeries,
+  digits,
   monthEnd,
   today,
   priorRange,
@@ -40,6 +43,8 @@ import {
 import { SecuritySettings } from "./security-settings";
 import { MobileMenu } from "./mobile-menu";
 import { Landing } from "./landing";
+import { Appearance } from "./appearance";
+import { FlowChart, DonutChart } from "./charts";
 import { applyAction } from "@/lib/actions";
 import { translate } from "@/lib/i18n";
 import { encryptBackup, decryptBackup, csv } from "@/lib/backup";
@@ -198,14 +203,24 @@ export function MoneyApp() {
       setShownTheme(resolved);
     };
     apply();
+    // The colour theme comes from the saved profile, so it follows the user to any device.
+    document.documentElement.dataset.palette = p.palette || "evergreen";
     localStorage.setItem(
       "pem-display",
-      JSON.stringify({ theme: p.theme, language: p.language }),
+      JSON.stringify({
+        theme: p.theme,
+        language: p.language,
+        palette: p.palette || "evergreen",
+      }),
     );
     const m = matchMedia("(prefers-color-scheme: dark)");
     m.addEventListener("change", apply);
     return () => m.removeEventListener("change", apply);
-  }, [state?.preferences.language, state?.preferences.theme]);
+  }, [
+    state?.preferences.language,
+    state?.preferences.theme,
+    state?.preferences.palette,
+  ]);
   useEffect(() => {
     if (!modal) setTarget("");
   }, [modal]);
@@ -540,13 +555,9 @@ export function MoneyApp() {
       </div>
     );
   };
-  const bins = timeSeries(state, from, to);
-  const axis = Math.max(
-    100,
-    Math.ceil(
-      Math.max(...bins.flatMap((b) => [b.income, b.expenses]), 0) / 100000,
-    ) * 100000,
-  );
+  // DASH-01 charts: one calendar-aware series shared by the cards, overview and reports.
+  const series = flowSeries(state, from, to);
+  const bins = series.points;
   const sparkPath = (key: string) => {
     const values = bins.map((b) =>
       key === "Income" ? b.income : key === "Expenses" ? b.expenses : b.flow,
@@ -563,86 +574,32 @@ export function MoneyApp() {
       )
       .join(" ");
   };
-  function openBin(bin: (typeof bins)[number], kind: string) {
+  const binLabel = (b: (typeof bins)[number]) =>
+    b.from === b.to
+      ? dateText(b.from)
+      : series.unit === "month"
+        ? new Intl.DateTimeFormat(lang === "ar" ? "ar-EG" : "en-GB", {
+            month: "long",
+            year: "numeric",
+            timeZone: "UTC",
+          }).format(new Date(b.from + "T12:00:00Z"))
+        : dateText(b.from) + " – " + dateText(b.to);
+  function openBin(bin: (typeof bins)[number], kind?: string) {
     setPeriod("custom");
     setRange({ from: bin.from, to: bin.to });
-    go("transactions", { type: kind });
+    go("transactions", kind ? { type: kind } : {});
   }
   const chart = (
-    <div className="flow-chart">
-      <div className="chart-y">
-        {[4, 3, 2, 1, 0].map((n) => (
-          <span key={n}>
-            {new Intl.NumberFormat(lang === "ar" ? "ar-EG" : "en", {
-              notation: "compact",
-              maximumFractionDigits: 1,
-            }).format((axis * n) / 400)}
-          </span>
-        ))}
-      </div>
-      <div className="chart-plot">
-        <div className="grid-lines">
-          {[0, 1, 2, 3, 4].map((n) => (
-            <i key={n} />
-          ))}
-        </div>
-        <div className="chart-bars">
-          {bins.map((bin) => (
-            <div className="bar-group" key={bin.from}>
-              <div className="bar-pair">
-                <button
-                  aria-label={
-                    t("Income") +
-                    " " +
-                    fmt(bin.income) +
-                    " · " +
-                    bin.from +
-                    " – " +
-                    bin.to
-                  }
-                  title={fmt(bin.income)}
-                  className="bar income-bar"
-                  style={{
-                    height:
-                      Math.max(bin.income ? 2 : 0, (bin.income / axis) * 100) +
-                      "%",
-                  }}
-                  onClick={() => openBin(bin, "income")}
-                />
-                <button
-                  aria-label={
-                    t("Expenses") +
-                    " " +
-                    fmt(bin.expenses) +
-                    " · " +
-                    bin.from +
-                    " – " +
-                    bin.to
-                  }
-                  title={fmt(bin.expenses)}
-                  className="bar expense-bar"
-                  style={{
-                    height:
-                      Math.max(
-                        bin.expenses ? 2 : 0,
-                        (bin.expenses / axis) * 100,
-                      ) + "%",
-                  }}
-                  onClick={() => openBin(bin, "expense")}
-                />
-              </div>
-              <small>
-                {new Intl.DateTimeFormat(lang === "ar" ? "ar-EG" : "en-GB", {
-                  day: "numeric",
-                  month: "short",
-                  timeZone: "UTC",
-                }).format(new Date(bin.from + "T12:00:00Z"))}
-              </small>
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
+    <FlowChart
+      points={bins}
+      unit={series.unit}
+      fmt={fmt}
+      lang={lang}
+      t={t}
+      label={binLabel}
+      unitScale={10 ** digits(p.currency)}
+      onOpen={(b, kind) => openBin(b, kind)}
+    />
   );
 
   return (
@@ -988,16 +945,6 @@ export function MoneyApp() {
                     </div>
                     <span className="chart-month">{monthName}</span>
                   </div>
-                  <div className="chart-legend">
-                    <span>
-                      <i className="dot green" />
-                      {t("Income")}
-                    </span>
-                    <span>
-                      <i className="dot sand" />
-                      {t("Expenses")}
-                    </span>
-                  </div>
                   {chart}
                   <div className="chart-footer">
                     <Icon name="trend" size={16} />
@@ -1029,55 +976,20 @@ export function MoneyApp() {
                       <Icon name="more" />
                     </button>
                   </div>
-                  <div className="donut-wrap">
-                    <button
-                      className="donut"
-                      aria-label={t("Go to transactions")}
-                      onClick={() => go("transactions", { type: "expense" })}
-                      style={{
-                        background: breakdown.length
-                          ? `conic-gradient(${breakdown
-                              .map((c, i) => {
-                                const all = breakdown.reduce(
-                                  (s, c) => s + c.used,
-                                  0,
-                                );
-                                const start =
-                                  (breakdown
-                                    .slice(0, i)
-                                    .reduce((s, c) => s + c.used, 0) /
-                                    all) *
-                                  100;
-                                return `${c.color} ${start}% ${start + (c.used / all) * 100}%`;
-                              })
-                              .join(",")})`
-                          : "var(--border)",
-                      }}
-                    >
-                      <span className="donut-center">
-                        <small>{t("Total spending")}</small>
-                        <strong>
-                          <bdi>{fmt(total.expenses)}</bdi>
-                        </strong>
-                        <span>{monthName}</span>
-                      </span>
-                    </button>
-                  </div>
-                  <div className="category-legend">
-                    {breakdown.slice(0, 4).map((c) => (
-                      <button
-                        key={c.id}
-                        onClick={() => go("transactions", { category: c.id })}
-                      >
-                        <span className="dot" style={{ background: c.color }} />
-                        <span>{catName(c.id)}</span>
-                        <strong>{fmt(c.used)}</strong>
-                        <small>
-                          {Math.round((c.used / total.expenses) * 100)}%
-                        </small>
-                      </button>
-                    ))}
-                  </div>
+                  <DonutChart
+                    items={breakdown.map((c) => ({
+                      id: c.id,
+                      label: catName(c.id),
+                      amount: c.used,
+                      color: c.color,
+                    }))}
+                    fmt={fmt}
+                    t={t}
+                    lang={lang}
+                    title={t("Total spending")}
+                    subtitle={dateText(from) + " – " + dateText(to)}
+                    onOpen={(id) => go("transactions", { category: id })}
+                  />
                 </section>
               </div>
               <div className="accounts-heading">
@@ -2549,6 +2461,14 @@ export function MoneyApp() {
                 busy={busy}
                 submit={(data) => act("preferences", data)}
               />
+              <Appearance
+                current={p.palette || "evergreen"}
+                t={t}
+                busy={busy}
+                onPick={(palette) =>
+                  act("preferences", { ...p, palette }, false)
+                }
+              />
               <div className="settings-security">
                 <h3>{t("Security & portability")}</h3>
                 <p className="muted">
@@ -3175,7 +3095,10 @@ function TransactionForm({
         setFormError("");
         const f = new FormData(e.currentTarget);
         try {
-          const amount = minor(String(f.get("amount")));
+          const amount = minor(
+            String(f.get("amount")),
+            state.preferences.currency,
+          );
           const source =
             type === "refund"
               ? state.transactions.find((t) => t.id === original)
@@ -3237,7 +3160,11 @@ function TransactionForm({
             autoFocus
             required
             placeholder="0.00"
-            defaultValue={existing ? (existing.amount / 100).toFixed(2) : ""}
+            defaultValue={
+              existing
+                ? plainAmount(existing.amount, state.preferences.currency)
+                : ""
+            }
             autoComplete="off"
           />
         </div>
@@ -3465,6 +3392,21 @@ function Preferences({
   submit: (data: State["preferences"]) => unknown;
 }) {
   const p = state.preferences;
+  const [currency, setCurrency] = useState(p.currency);
+  const [confirm, setConfirm] = useState(false);
+  const hasRecords =
+    state.transactions.length + state.rules.length + state.budgets.length > 0;
+  const currencyName = (code: string) => {
+    try {
+      return (
+        new Intl.DisplayNames([p.language], { type: "currency" }).of(code) ||
+        code
+      );
+    } catch {
+      return code;
+    }
+  };
+  const changing = currency !== p.currency && hasRecords;
   return (
     <form
       className="preferences-form"
@@ -3477,9 +3419,10 @@ function Preferences({
           language: f.get("language") as "en" | "ar",
           theme: f.get("theme") as typeof p.theme,
           timezone: String(f.get("timezone")),
-          currency: String(f.get("currency")),
+          currency,
           weekStart: String(f.get("weekStart")),
-        });
+          ...(changing ? { confirmCurrencyChange: confirm } : {}),
+        } as State["preferences"]);
       }}
     >
       <label>
@@ -3495,7 +3438,7 @@ function Preferences({
           </select>
         </label>
         <label>
-          {t("Theme")}
+          {t("Light or dark")}
           <select name="theme" defaultValue={p.theme}>
             <option value="light">{t("Light")}</option>
             <option value="dark">{t("Dark")}</option>
@@ -3506,16 +3449,18 @@ function Preferences({
           {t("Currency")}
           <select
             name="currency"
-            defaultValue={p.currency}
-            disabled={state.transactions.length > 0}
+            value={currency}
+            onChange={(e) => {
+              setCurrency(e.target.value);
+              setConfirm(false);
+            }}
           >
-            {["EGP", "USD", "SAR", "AED", "EUR"].map((c) => (
-              <option key={c}>{c}</option>
+            {CURRENCY_CODES.map((c) => (
+              <option key={c} value={c}>
+                {c} · {currencyName(c)}
+              </option>
             ))}
           </select>
-          {state.transactions.length > 0 && (
-            <input type="hidden" name="currency" value={p.currency} />
-          )}
         </label>
         <label>
           {t("Time zone")}
@@ -3542,12 +3487,37 @@ function Preferences({
         <label>
           {t("Start of week")}
           <select name="weekStart" defaultValue={p.weekStart}>
-            <option value="monday">Monday</option>
-            <option value="saturday">Saturday</option>
-            <option value="sunday">Sunday</option>
+            <option value="monday">{t("Monday")}</option>
+            <option value="saturday">{t("Saturday")}</option>
+            <option value="sunday">{t("Sunday")}</option>
           </select>
         </label>
       </div>
+      {changing && (
+        <div className="currency-warning" role="note">
+          <Icon name="info" size={18} />
+          <div>
+            <strong>
+              {t("Changing currency from")} <bdi>{p.currency}</bdi> {t("to")}{" "}
+              <bdi>{currency}</bdi>
+            </strong>
+            <p>
+              {t(
+                "Your existing amounts keep their numbers and are shown in the new currency. Nothing is converted at an exchange rate, so 100 stays 100. Download a backup first if you may want to go back.",
+              )}
+            </p>
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={confirm}
+                onChange={(e) => setConfirm(e.target.checked)}
+                required
+              />
+              {t("I understand that amounts are not converted.")}
+            </label>
+          </div>
+        </div>
+      )}
       <button className="button primary" disabled={busy}>
         <Icon name="check" size={17} />
         {t("Save preferences")}
@@ -3585,7 +3555,7 @@ function EntityForm({
               color: f.get("color"),
               icon: f.get("icon"),
               opening: String(f.get("opening")).trim()
-                ? minor(String(f.get("opening")))
+                ? minor(String(f.get("opening")), state.preferences.currency)
                 : 0,
             };
           if (kind === "category")
@@ -3599,14 +3569,20 @@ function EntityForm({
             };
           if (kind === "budget")
             data = {
-              amount: minor(String(f.get("amount"))),
+              amount: minor(
+                String(f.get("amount")),
+                state.preferences.currency,
+              ),
               categoryId: f.get("category") || null,
               month: f.get("month"),
             };
           if (kind === "rule")
             data = {
               name: f.get("name"),
-              amount: minor(String(f.get("amount"))),
+              amount: minor(
+                String(f.get("amount")),
+                state.preferences.currency,
+              ),
               type,
               accountId: f.get("account"),
               categoryId: f.get("category"),

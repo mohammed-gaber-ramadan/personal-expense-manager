@@ -1,6 +1,42 @@
 /** Arabic strings added with the M1 management screens (accounts, categories, filters, overview, security). */
 export const arM1: Record<string, string> = {
   "Google Drive": "Google Drive",
+  // 0.4.0: colour themes, currencies, charts
+  "Light or dark": "فاتح أو داكن",
+  Monday: "الاثنين",
+  Saturday: "السبت",
+  Sunday: "الأحد",
+  "Changing currency from": "تغيير العملة من",
+  to: "إلى",
+  "Your existing amounts keep their numbers and are shown in the new currency. Nothing is converted at an exchange rate, so 100 stays 100. Download a backup first if you may want to go back.":
+    "تحتفظ مبالغك الحالية بأرقامها وتُعرض بالعملة الجديدة. لا يتم أي تحويل بسعر صرف، فيبقى 100 كما هو 100. نزّل نسخة احتياطية أولًا إن كنت قد ترغب في الرجوع.",
+  "I understand that amounts are not converted.": "أفهم أن المبالغ لن تُحوَّل.",
+  "Show or hide series": "إظهار أو إخفاء البيانات",
+  "Chart style": "نمط الرسم",
+  Bars: "أعمدة",
+  Area: "مساحة",
+  Table: "جدول",
+  Period: "الفترة",
+  chart: "رسم بياني",
+  "Use arrow keys to move between periods and Enter to open the records.":
+    "استخدم مفاتيح الأسهم للتنقل بين الفترات وEnter لفتح السجلات.",
+  "Click or press Enter to see the records": "انقر أو اضغط Enter لعرض السجلات",
+  "of spending": "من الإنفاق",
+  "Colour theme": "سمة الألوان",
+  "Pick a look. Each theme has a light and a dark layout, and your choice is saved to your profile.":
+    "اختر المظهر. لكل سمة تصميم فاتح وآخر داكن، ويُحفظ اختيارك في ملفك الشخصي.",
+  Evergreen: "أخضر هادئ",
+  "Calm green · default": "أخضر هادئ · الافتراضي",
+  Ocean: "المحيط",
+  "Clear, trustworthy blue": "أزرق صافٍ وموثوق",
+  Indigo: "النيلي",
+  "Modern violet-blue": "أزرق بنفسجي عصري",
+  Sunset: "الغروب",
+  "Warm terracotta": "تراكوتا دافئ",
+  Graphite: "الجرافيت",
+  "Neutral and focused": "محايد ومركّز",
+  Rose: "الوردي",
+  "Elegant berry": "توتي أنيق",
   // 0.3.0: phone menu, theme button, settings preview, add form
   "Guide & what's new": "الدليل والجديد",
   "Learn the app step by step": "تعلّم التطبيق خطوة بخطوة",

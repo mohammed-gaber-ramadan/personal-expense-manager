@@ -1,0 +1,389 @@
+/*
+ * Colour themes (palettes). Each palette has a light and a dark layout; the user's choice is saved
+ * in their profile (preferences.palette) and applied before first paint as html[data-palette].
+ * Evergreen is the default and lives in globals.css :root. Text tokens meet WCAG AA on their surfaces.
+ */
+:root {
+  --strong: #2b6653;
+  --chart-5: #d58d92;
+  --chart-6: #7fa7c8;
+  --chart-income: var(--green);
+  --chart-expense: var(--sand);
+  --chart-flow: var(--primary);
+  --chart-grid: var(--border);
+}
+:root[data-theme="dark"] {
+  --strong: #2b6653;
+  --chart-1: #7cbfa6;
+  --chart-2: #e8bb7c;
+  --chart-3: #a3aee6;
+  --chart-4: #e3a1a6;
+  --chart-5: #c9a0d8;
+  --chart-6: #8fc0e0;
+}
+
+/* Ocean — calm blue */
+:root[data-palette="ocean"] {
+  --primary: #1d5f99;
+  --primary-hover: #164b7a;
+  --primary-soft: #e6f0f9;
+  --bg: #f4f7fa;
+  --surface: #fff;
+  --surface-2: #f7f9fc;
+  --text: #1b2f43;
+  --muted: #566778;
+  --border: #e1e8ef;
+  --green: #3e8f7d;
+  --sand: #e0a458;
+  --focus: #2f7fd0;
+  --strong: #1d5a8e;
+  --shadow: 0 3px 12px #1b2f4310;
+  --chart-1: #2f78c4;
+  --chart-2: #e0a458;
+  --chart-3: #3e9f8f;
+  --chart-4: #8b7fd6;
+  --chart-5: #d9737a;
+  --chart-6: #6aa7d8;
+}
+:root[data-palette="ocean"][data-theme="dark"] {
+  --primary: #8cc1f0;
+  --primary-hover: #a8d1f5;
+  --primary-soft: #1a3047;
+  --bg: #0f1822;
+  --surface: #16212d;
+  --surface-2: #1b2836;
+  --text: #e2ebf4;
+  --muted: #a3b4c5;
+  --border: #2a3a4b;
+  --green: #7cc7b3;
+  --sand: #e8bb7c;
+  --focus: #9ccaf5;
+  --strong: #1d5a8e;
+  --shadow: 0 3px 12px #0003;
+  --chart-1: #6fb0ec;
+  --chart-2: #e8bb7c;
+  --chart-3: #6fc7b6;
+  --chart-4: #aea6ee;
+  --chart-5: #ec9aa0;
+  --chart-6: #9fcaf0;
+}
+
+/* Indigo — modern violet-blue */
+:root[data-palette="indigo"] {
+  --primary: #4b47b8;
+  --primary-hover: #3c3896;
+  --primary-soft: #eeedfb;
+  --bg: #f6f6fb;
+  --surface: #fff;
+  --surface-2: #f9f9fd;
+  --text: #24223f;
+  --muted: #5c5b77;
+  --border: #e6e5f2;
+  --green: #3f9480;
+  --sand: #e3a35c;
+  --focus: #6b67e0;
+  --strong: #3f3ba5;
+  --shadow: 0 3px 12px #24223f10;
+  --chart-1: #5b57d0;
+  --chart-2: #e3a35c;
+  --chart-3: #3f9f8a;
+  --chart-4: #c06fb4;
+  --chart-5: #5aa0d8;
+  --chart-6: #d9737a;
+}
+:root[data-palette="indigo"][data-theme="dark"] {
+  --primary: #aeacf6;
+  --primary-hover: #c3c1fa;
+  --primary-soft: #2a2950;
+  --bg: #13131f;
+  --surface: #1b1b2b;
+  --surface-2: #212134;
+  --text: #e7e6f5;
+  --muted: #aaa9c6;
+  --border: #33334d;
+  --green: #80c9b4;
+  --sand: #e9bb80;
+  --focus: #b7b5ff;
+  --strong: #3f3ba5;
+  --shadow: 0 3px 12px #0003;
+  --chart-1: #9d9af2;
+  --chart-2: #e9bb80;
+  --chart-3: #74c6b1;
+  --chart-4: #d89ccf;
+  --chart-5: #8dc0ea;
+  --chart-6: #ec9aa0;
+}
+
+/* Sunset — warm terracotta */
+:root[data-palette="amber"] {
+  --primary: #a3471f;
+  --primary-hover: #85391a;
+  --primary-soft: #fbeee6;
+  --bg: #faf6f2;
+  --surface: #fff;
+  --surface-2: #fcf9f6;
+  --text: #3a2a22;
+  --muted: #6a5a51;
+  --border: #eee5dd;
+  --green: #3f8c6e;
+  --sand: #d9922f;
+  --focus: #c76a3a;
+  --strong: #8f3e1c;
+  --shadow: 0 3px 12px #3a2a2210;
+  --chart-1: #c4622f;
+  --chart-2: #3f8c6e;
+  --chart-3: #d9a441;
+  --chart-4: #7c84c9;
+  --chart-5: #b85d79;
+  --chart-6: #5d9fb5;
+}
+:root[data-palette="amber"][data-theme="dark"] {
+  --primary: #f2a77f;
+  --primary-hover: #f6bc9c;
+  --primary-soft: #3d2619;
+  --bg: #1c1511;
+  --surface: #251c17;
+  --surface-2: #2c221c;
+  --text: #f3e8e1;
+  --muted: #c3b2a7;
+  --border: #42332a;
+  --green: #86c6a7;
+  --sand: #ecb86a;
+  --focus: #f6b48f;
+  --strong: #8f3e1c;
+  --shadow: 0 3px 12px #0003;
+  --chart-1: #ee9a6c;
+  --chart-2: #86c6a7;
+  --chart-3: #ecc46e;
+  --chart-4: #a9aee8;
+  --chart-5: #e39ab2;
+  --chart-6: #8ac2d4;
+}
+
+/* Graphite — neutral, professional slate */
+:root[data-palette="graphite"] {
+  --primary: #2f3a46;
+  --primary-hover: #202832;
+  --primary-soft: #eceef1;
+  --bg: #f5f6f7;
+  --surface: #fff;
+  --surface-2: #f8f9fa;
+  --text: #1f252c;
+  --muted: #59626c;
+  --border: #e4e7ea;
+  --green: #3e8a73;
+  --sand: #d39a4c;
+  --focus: #4a7fc1;
+  --strong: #2b3440;
+  --shadow: 0 3px 12px #1f252c10;
+  --chart-1: #4a6275;
+  --chart-2: #d39a4c;
+  --chart-3: #3e9a82;
+  --chart-4: #8a7fc9;
+  --chart-5: #c9707a;
+  --chart-6: #6a9ec7;
+}
+:root[data-palette="graphite"][data-theme="dark"] {
+  --primary: #c9d2dc;
+  --primary-hover: #dde4eb;
+  --primary-soft: #262d35;
+  --bg: #111417;
+  --surface: #181c21;
+  --surface-2: #1e2329;
+  --text: #e6e9ec;
+  --muted: #a6afb9;
+  --border: #2f363e;
+  --green: #84c3ae;
+  --sand: #e2b679;
+  --focus: #a9c8ef;
+  --strong: #3a4552;
+  --shadow: 0 3px 12px #0004;
+  --chart-1: #9fb4c6;
+  --chart-2: #e2b679;
+  --chart-3: #7cc3ac;
+  --chart-4: #b1aae6;
+  --chart-5: #e5a0a8;
+  --chart-6: #93bfe2;
+}
+
+/* Rose — elegant berry */
+:root[data-palette="rose"] {
+  --primary: #a3325d;
+  --primary-hover: #85284b;
+  --primary-soft: #fbe9f0;
+  --bg: #faf5f7;
+  --surface: #fff;
+  --surface-2: #fcf8fa;
+  --text: #3a2230;
+  --muted: #6b5460;
+  --border: #efe2e8;
+  --green: #3f8c74;
+  --sand: #dc9a4a;
+  --focus: #c14c7c;
+  --strong: #8e2a51;
+  --shadow: 0 3px 12px #3a223010;
+  --chart-1: #c04a78;
+  --chart-2: #dc9a4a;
+  --chart-3: #3f9c84;
+  --chart-4: #7d7fd0;
+  --chart-5: #5d9fc4;
+  --chart-6: #a77bc9;
+}
+:root[data-palette="rose"][data-theme="dark"] {
+  --primary: #f3a2c2;
+  --primary-hover: #f7bcd3;
+  --primary-soft: #3d1f2c;
+  --bg: #1b1216;
+  --surface: #241a1f;
+  --surface-2: #2b2026;
+  --text: #f4e6ec;
+  --muted: #c4acb7;
+  --border: #43303a;
+  --green: #86c7b0;
+  --sand: #eab879;
+  --focus: #f6b2cd;
+  --strong: #8e2a51;
+  --shadow: 0 3px 12px #0003;
+  --chart-1: #ee8fb4;
+  --chart-2: #eab879;
+  --chart-3: #78c6ae;
+  --chart-4: #aeb0ee;
+  --chart-5: #8ec2e2;
+  --chart-6: #c9a6e6;
+}
+
+/* Strong surfaces (net-flow card, sample phone) follow the palette. */
+.flow-card {
+  background: var(--strong);
+  border-color: var(--strong);
+}
+.flow-card .summary-label {
+  color: #fffffff0;
+}
+.flow-card .metric-bottom small {
+  color: #ffffffd6;
+}
+.flow-card .spark path {
+  stroke: #ffffffb3;
+}
+.device-flow {
+  background: var(--strong) !important;
+}
+.device-flow small {
+  color: #ffffffd6 !important;
+}
+
+/* Theme picker (Settings → Appearance) */
+.appearance {
+  padding: 26px;
+  border-top: 1px solid var(--border);
+}
+.appearance h3 {
+  margin: 0 0 4px;
+  font-size: 15px;
+}
+.appearance > p {
+  margin: 0 0 16px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.palette-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.palette-card {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  min-block-size: 44px;
+}
+.palette-card:hover {
+  border-color: var(--primary);
+}
+.palette-card[aria-checked="true"] {
+  border-color: var(--primary);
+  box-shadow: inset 0 0 0 1px var(--primary);
+  background: var(--primary-soft);
+}
+.palette-preview {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-radius: 10px;
+  overflow: hidden;
+  block-size: 64px;
+  border: 1px solid var(--border);
+}
+.palette-preview > span {
+  position: relative;
+  display: grid;
+  align-content: end;
+  gap: 4px;
+  padding: 8px;
+}
+.palette-preview i {
+  display: block;
+  block-size: 6px;
+  border-radius: 4px;
+}
+.palette-preview b {
+  position: absolute;
+  inset-block-start: 8px;
+  inset-inline-start: 8px;
+  inline-size: 22px;
+  block-size: 10px;
+  border-radius: 5px;
+}
+.palette-name {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-weight: 600;
+}
+.palette-name small {
+  font-weight: 400;
+  color: var(--muted);
+  display: block;
+}
+.palette-card[aria-checked="true"] .palette-name small {
+  color: var(--text);
+}
+.currency-warning {
+  display: flex;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--sand) 55%, var(--border));
+  background: color-mix(in srgb, var(--sand) 14%, var(--surface));
+}
+.currency-warning p {
+  margin: 6px 0 10px;
+  line-height: 1.55;
+}
+.currency-warning .check {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-weight: 600;
+}
+@media (max-width: 1000px) {
+  .palette-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 420px) {
+  .appearance {
+    padding: 18px 16px;
+  }
+  .palette-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
