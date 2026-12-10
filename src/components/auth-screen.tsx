@@ -152,12 +152,50 @@ export function AuthScreen({ kind }: { kind: "signin" | "signup" | "reset" }) {
           <form
             onSubmit={async (e) => {
               e.preventDefault();
+              const resend =
+                (e.nativeEvent as SubmitEvent).submitter?.getAttribute(
+                  "value",
+                ) === "resend-verification";
+              if (resend) {
+                const input = e.currentTarget.elements.namedItem("email");
+                if (
+                  !(input instanceof HTMLInputElement) ||
+                  !input.reportValidity()
+                )
+                  return;
+              }
               const f = new FormData(e.currentTarget),
-                email = String(f.get("email")),
+                email = String(f.get("email")).trim(),
                 password = String(f.get("password"));
               setBusy(true);
               setError("");
+              setMessage("");
               try {
+                if (resend) {
+                  const result = await client.sendVerificationEmail({
+                    email,
+                    callbackURL: "/",
+                  });
+                  if (result.error)
+                    throw Error(
+                      result.error.status === 429
+                        ? t(
+                            "Too many requests. Please try again later.",
+                            "طلبات كثيرة. حاول مرة أخرى لاحقًا.",
+                          )
+                        : t(
+                            "Unable to request a verification email. Please try again.",
+                            "تعذّر طلب رسالة التحقق. حاول مرة أخرى.",
+                          ),
+                    );
+                  setMessage(
+                    t(
+                      "If this account still needs verification, check your email for a new link.",
+                      "إذا كان حسابك لا يزال بحاجة إلى التحقق، فتحقق من بريدك الإلكتروني للحصول على رابط جديد.",
+                    ),
+                  );
+                  return;
+                }
                 let result;
                 if (kind === "signup") {
                   result = await client.signUp.email({
@@ -281,6 +319,17 @@ export function AuthScreen({ kind }: { kind: "signin" | "signup" | "reset" }) {
                     : t("Sign in", "تسجيل الدخول")}
               <Icon name="arrow" size={16} />
             </button>
+            {kind !== "reset" && (
+              <button
+                type="submit"
+                value="resend-verification"
+                formNoValidate
+                className="button full"
+                disabled={busy}
+              >
+                {t("Resend verification email", "إعادة إرسال رسالة التحقق")}
+              </button>
+            )}
           </form>
           <div className="auth-foot">
             {kind === "signup"

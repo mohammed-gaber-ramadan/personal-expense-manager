@@ -7,7 +7,7 @@ process.env.DATABASE_PATH = `data/test/browser-${randomBytes(8).toString("hex")}
 process.env.BETTER_AUTH_SECRET =
   "synthetic-browser-test-secret-do-not-use-in-deployment-0000";
 process.env.DEPLOYMENT_KEY = "24".repeat(32);
-delete process.env.SMTP_HOST;
+process.env.SMTP_HOST = "";
 let handle;
 const server = createServer((req, res) =>
   handle ? handle(req, res) : (res.writeHead(503), res.end()),
@@ -45,10 +45,31 @@ try {
     .getByRole("button", { name: "Create account", exact: true })
     .click();
   await page.getByRole("status").waitFor();
+  const verificationFiles = readdirSync("data/mail");
+  const verificationMessage = (file) => {
+    const mail = JSON.parse(readFileSync(`data/mail/${file}`, "utf8"));
+    return mail.to === email && mail.subject === "Verify your email"
+      ? mail
+      : null;
+  };
+  if (!verificationFiles.some(verificationMessage))
+    throw Error("Signup verification email not captured");
+
+  await page.goto(base + "/signin/");
+  await page.locator('input[name="email"]').fill(email);
+  await page
+    .getByRole("button", { name: "Resend verification email", exact: true })
+    .click();
+  await page
+    .getByText(
+      "If this account still needs verification, check your email for a new link.",
+    )
+    .waitFor();
   const mail = readdirSync("data/mail")
-    .map((f) => JSON.parse(readFileSync("data/mail/" + f, "utf8")))
-    .find((m) => m.to === email && m.subject === "Verify your email");
-  if (!mail) throw Error("Verification email not captured");
+    .filter((file) => !verificationFiles.includes(file))
+    .map(verificationMessage)
+    .find(Boolean);
+  if (!mail) throw Error("Resent verification email not captured");
   await page.goto(mail.url);
   await page.locator("dialog").waitFor();
   await page

@@ -11,6 +11,9 @@ All notable changes. Versions follow `src/lib/release.ts`, which also feeds the 
 - Full time-zone list in Settings (every IANA zone, grouped by region, with its UTC offset) and a one-tap "use this device's time zone".
 - All drop-downs use a slim chevron and open-list colours from the active colour theme, in light and dark.
 - Fixed: encrypted backups containing balance adjustments or archived payment methods failed validation on restore.
+- **Resend verification email** on the sign-in and sign-up screens (English and Arabic). It gives the same answer whether or not the address has an account and reports rate limiting clearly.
+- Real email delivery documented for Brevo's SMTP relay (`docs/DEPLOYMENT.md`), using placeholders only; `BETTER_AUTH_URL` must be the public HTTPS origin so emailed links work. Verified locally by the owner with a real inbox; production delivery not yet verified.
+- Tests and CI keep using synthetic accounts and local mail capture: the server browser check pins `SMTP_HOST` to empty so the real provider in `.env.local` is never used.
 
 ## [0.3.0] — 2026-12-10 — Easier on phones, faster to add
 

@@ -2,6 +2,12 @@ node_modules/
 .next/
 out/
 data/
+# Never commit databases or captured mail, wherever they end up
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.db
+mail/
 .env*
 !.env.example
 *.tsbuildinfo

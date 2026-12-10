@@ -46,6 +46,10 @@ export const RELEASES: Release[] = [
         en: "Fixed: backups that contained balance adjustments or archived payment methods could not be restored.",
         ar: "إصلاح: تعذّرت استعادة النسخ التي تحتوي تسويات رصيد أو وسائل دفع مؤرشفة.",
       },
+      {
+        en: "Didn't get the verification email? Ask for a new one from the sign-in or sign-up screen.",
+        ar: "لم تصلك رسالة التحقق؟ اطلب رسالة جديدة من شاشة تسجيل الدخول أو إنشاء الحساب.",
+      },
     ],
   },
   {
