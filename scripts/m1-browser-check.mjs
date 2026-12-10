@@ -812,6 +812,75 @@ try {
     },
   );
 
+  await flow(
+    "Messages share one accessible design (error, warning, offline) in light/dark and English/Arabic",
+    async () => {
+      const seen = [];
+      for (const [language, theme] of [
+        ["en", "light"],
+        ["ar", "dark"],
+      ]) {
+        const ctx = await browser.newContext({
+          viewport: { width: 1280, height: 900 },
+          colorScheme: theme,
+        });
+        const p = await ctx.newPage();
+        await p.goto(`${base}/?demo=1`);
+        await p.locator(".summary-card").first().waitFor();
+        if (language === "ar") {
+          await p
+            .getByRole("button", { name: "Change language", exact: true })
+            .click();
+          await p.waitForFunction(() => document.documentElement.dir === "rtl");
+        }
+        // Form error inside the add dialog.
+        await p.locator(".add-main").click();
+        await p.locator('input[name="amount"]').fill("abc");
+        await p.locator('select[name="category"]').selectOption("food");
+        await p.locator("dialog .save-button").click();
+        const formError = p.locator("dialog .callout-error");
+        await formError.waitFor();
+        const a1 = await new AxeBuilder({ page: p })
+          .include("dialog")
+          .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+          .analyze();
+        await p.screenshot({
+          path: `checks/m1/message-form-error-${language}-${theme}.png`,
+          clip: await p.locator("dialog").boundingBox(),
+        });
+        await p.keyboard.press("Escape");
+        // Currency warning in Settings.
+        await p.goto(`${base}/?demo=1&view=settings`);
+        await p.locator('select[name="currency"]').selectOption("USD");
+        const warning = p.locator(".preferences-form .callout-warning");
+        await warning.waitFor();
+        // Offline notice.
+        await ctx.setOffline(true);
+        await p.evaluate(() => window.dispatchEvent(new Event("offline")));
+        await p.locator(".content > .callout-warning").first().waitFor();
+        await warning.scrollIntoViewIfNeeded();
+        const a2 = await new AxeBuilder({ page: p })
+          .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+          .analyze();
+        await p.screenshot({
+          path: `checks/m1/message-warning-${language}-${theme}.png`,
+        });
+        await ctx.setOffline(false);
+        const violations = [...a1.violations, ...a2.violations].map(
+          (v) => v.id,
+        );
+        if (violations.length)
+          throw Error(`${language}/${theme} axe: ${violations.join(",")}`);
+        seen.push(`${language}/${theme}`);
+        await ctx.close();
+      }
+      return (
+        "form error, currency warning and offline notice render with no axe violations in " +
+        seen.join(", ")
+      );
+    },
+  );
+
   report.flows.push({
     flow: "no page errors during flows",
     passed: !pageErrors.length,

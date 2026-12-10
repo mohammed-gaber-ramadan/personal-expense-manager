@@ -4,6 +4,44 @@ export const arM1: Record<string, string> = {
   // 0.4.0: colour themes, currencies, charts
   "Light or dark": "فاتح أو داكن",
   "Use this device's time zone": "استخدم المنطقة الزمنية لهذا الجهاز",
+  "You’re offline": "أنت غير متصل",
+  "Demo changes are saved on this browser.":
+    "تُحفظ تغييرات العرض التجريبي في هذا المتصفح.",
+  "Reconnect before saving changes.": "أعد الاتصال قبل حفظ التغييرات.",
+  "That didn’t work": "لم تنجح العملية",
+  "Please check this": "يرجى المراجعة",
+  "Create an account first from Accounts.": "أنشئ حسابًا أولًا من صفحة الحسابات.",
+  "Your session ended. Please sign in again.":
+    "انتهت جلستك. يرجى تسجيل الدخول مرة أخرى.",
+  "Records changed in another tab. Reload and try again.":
+    "تغيّرت السجلات في تبويب آخر. أعد تحميل الصفحة وحاول مرة أخرى.",
+  "This transaction changed.":
+    "تغيّرت هذه المعاملة. أعد التحميل وحاول مرة أخرى.",
+  "Choose a compatible active category.": "اختر تصنيفًا نشطًا مناسبًا.",
+  "Select an active account.": "اختر حسابًا نشطًا.",
+  "Choose a different destination account.": "اختر حساب وجهة مختلفًا.",
+  "Invalid posting date.": "تاريخ غير صالح.",
+  "Refunds cannot exceed the original expense.":
+    "لا يمكن أن يتجاوز الاسترداد المصروف الأصلي.",
+  "Amount must be greater than zero.": "يجب أن يكون المبلغ أكبر من صفر.",
+  "Enter a positive amount with at most 2 decimal places.":
+    "أدخل مبلغًا موجبًا بخانتين عشريتين على الأكثر.",
+  "Enter a positive amount with at most 3 decimal places.":
+    "أدخل مبلغًا موجبًا بثلاث خانات عشرية على الأكثر.",
+  "Enter a positive whole amount (this currency has no decimals).":
+    "أدخل مبلغًا صحيحًا موجبًا (هذه العملة بلا كسور عشرية).",
+  "Payment method does not belong to this account.":
+    "وسيلة الدفع لا تتبع هذا الحساب.",
+  "This payment method is archived. Choose an active one.":
+    "وسيلة الدفع هذه مؤرشفة. اختر وسيلة نشطة.",
+  "Pause recurring rules using this item first.":
+    "أوقف القواعد المتكررة التي تستخدم هذا العنصر أولًا.",
+  "Archive or move children first.": "أرشف التصنيفات الفرعية أو انقلها أولًا.",
+  "Uncategorized cannot be archived.": "لا يمكن أرشفة «غير مصنف».",
+  "The balance already matches. Nothing to adjust.":
+    "الرصيد مطابق بالفعل. لا شيء لتسويته.",
+  "Confirm the currency change: existing amounts keep their numbers and are not converted.":
+    "أكّد تغيير العملة: تحتفظ المبالغ الحالية بأرقامها ولا تُحوَّل.",
   "Step 1 of 2": "الخطوة 1 من 2",
   "Step 2 of 2": "الخطوة 2 من 2",
   "Choose your preferences, then add your first account. You can edit your starter categories any time.":

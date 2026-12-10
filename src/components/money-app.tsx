@@ -46,6 +46,7 @@ import { Landing } from "./landing";
 import { Appearance } from "./appearance";
 import { FlowChart, DonutChart } from "./charts";
 import { applyBrandIcon } from "@/lib/brand-icon";
+import { Callout } from "./callout";
 import { timeZoneGroups, zoneLabel } from "@/lib/time-zones";
 import { applyAction } from "@/lib/actions";
 import { translate } from "@/lib/i18n";
@@ -263,6 +264,12 @@ export function MoneyApp() {
           : c.name
         : t("Uncategorized");
     };
+  const friendly = (msg: string) =>
+    t(
+      msg
+        .replace(/^CONFLICT:\s*/, "")
+        .replace(/^UNAUTHORIZED$/, "Your session ended. Please sign in again."),
+    );
   async function act(action: string, data: unknown, close = true) {
     if (!state || lock.current) return false;
     lock.current = true;
@@ -759,12 +766,18 @@ export function MoneyApp() {
         </header>
         <main id="main" className="content">
           {offline && (
-            <div className="notice">
-              You’re offline.{" "}
-              {mode === "demo"
-                ? "Demo changes are saved on this browser."
-                : "Reconnect before saving changes."}
-            </div>
+            <Callout
+              tone="warning"
+              compact
+              icon="globe"
+              title={t("You’re offline")}
+            >
+              {t(
+                mode === "demo"
+                  ? "Demo changes are saved on this browser."
+                  : "Reconnect before saving changes.",
+              )}
+            </Callout>
           )}
           <div className="page-heading">
             <div>
@@ -2695,16 +2708,15 @@ export function MoneyApp() {
         </div>
       )}
       {error && !modal && (
-        <div role="alert" className="error-banner">
-          {error}
-          <button
-            className="icon-button"
-            onClick={() => setError("")}
-            aria-label={t("Close")}
-          >
-            <Icon name="close" size={17} />
-          </button>
-        </div>
+        <Callout
+          tone="error"
+          className="callout-floating"
+          title={t("That didn’t work")}
+          onDismiss={() => setError("")}
+          dismissLabel={t("Close")}
+        >
+          {friendly(error)}
+        </Callout>
       )}
       {modal && (
         <Modal
@@ -2962,9 +2974,15 @@ export function MoneyApp() {
               </div>
             )}
             {error && (
-              <div role="alert" className="form-error">
-                {error}
-              </div>
+              <Callout
+                tone="error"
+                compact
+                title={t("That didn’t work")}
+                onDismiss={() => setError("")}
+                dismissLabel={t("Close")}
+              >
+                {friendly(error)}
+              </Callout>
             )}
           </>
         </Modal>
@@ -3379,9 +3397,9 @@ function TransactionForm({
         />
       </label>
       {formError && (
-        <p className="form-error" role="alert">
-          {formError}
-        </p>
+        <Callout tone="error" compact title={t("Please check this")}>
+          {t(formError)}
+        </Callout>
       )}
       <button
         type="submit"
@@ -3392,7 +3410,9 @@ function TransactionForm({
         {busy ? t("Saving…") : t("Save transaction")}
       </button>
       {!state.accounts.length && (
-        <p role="alert">Create an account first from Accounts.</p>
+        <Callout tone="info" compact>
+          {t("Create an account first from Accounts.")}
+        </Callout>
       )}
     </form>
   );
@@ -3526,13 +3546,17 @@ function Preferences({
         </label>
       </div>
       {changing && (
-        <div className="currency-warning" role="note">
-          <Icon name="info" size={18} />
-          <div>
-            <strong>
+        <Callout
+          tone="warning"
+          role="note"
+          title={
+            <>
               {t("Changing currency from")} <bdi>{p.currency}</bdi> {t("to")}{" "}
               <bdi>{currency}</bdi>
-            </strong>
+            </>
+          }
+        >
+          <div className="currency-warning-body">
             <p>
               {t(
                 "Your existing amounts keep their numbers and are shown in the new currency. Nothing is converted at an exchange rate, so 100 stays 100. Download a backup first if you may want to go back.",
@@ -3548,7 +3572,7 @@ function Preferences({
               {t("I understand that amounts are not converted.")}
             </label>
           </div>
-        </div>
+        </Callout>
       )}
       <button className="button primary" disabled={busy}>
         <Icon name="check" size={17} />
@@ -3823,9 +3847,9 @@ function EntityForm({
         </>
       )}
       {error && (
-        <p className="form-error" role="alert">
-          {error}
-        </p>
+        <Callout tone="error" compact title={t("Please check this")}>
+          {t(error)}
+        </Callout>
       )}
       <button className="button primary full" disabled={busy}>
         <Icon name="check" size={17} />

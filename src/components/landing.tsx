@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { Icon } from "./icon";
+import { Callout } from "./callout";
 import { APP_NAME } from "@/lib/config";
 import { VERSION, RELEASES } from "@/lib/release";
 import { usePublicDisplay, DisplayToggles } from "./public-display";
@@ -268,15 +269,17 @@ export function Landing({ error }: { error?: string }) {
               </li>
             </ul>
             {error && (
-              <p role="alert" className="form-error">
-                {error}{" "}
-                <button
-                  className="text-button"
-                  onClick={() => location.reload()}
-                >
-                  {t("Retry", "إعادة المحاولة")}
-                </button>
-              </p>
+              <Callout
+                tone="error"
+                compact
+                actions={
+                  <button className="button" onClick={() => location.reload()}>
+                    {t("Retry", "إعادة المحاولة")}
+                  </button>
+                }
+              >
+                {error}
+              </Callout>
             )}
           </div>
 

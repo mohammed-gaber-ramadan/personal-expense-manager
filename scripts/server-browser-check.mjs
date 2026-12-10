@@ -44,7 +44,8 @@ try {
   await page
     .getByRole("button", { name: "Create account", exact: true })
     .click();
-  await page.getByRole("status").waitFor();
+  await page.locator(".callout-success").waitFor();
+  await page.screenshot({ path: "checks/server-signup-message.png" });
   const verificationFiles = readdirSync("data/mail");
   const verificationMessage = (file) => {
     const mail = JSON.parse(readFileSync(`data/mail/${file}`, "utf8"));

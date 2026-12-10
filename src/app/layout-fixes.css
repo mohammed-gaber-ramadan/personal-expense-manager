@@ -59,8 +59,8 @@ select {
   font-weight: 650;
 }
 /* Keep the main action of a long dialog form in view. */
-.modal .entry-form > .button.full:last-of-type,
-.modal .preferences-form > .button:last-child {
+.modal-wide .entry-form > .button.full:last-of-type,
+.modal-wide .preferences-form > .button:last-child {
   position: sticky;
   bottom: 0;
   z-index: 1;

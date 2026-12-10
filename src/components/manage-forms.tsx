@@ -4,6 +4,7 @@ import type { State } from "@/lib/model";
 import { METHOD_TYPES } from "@/lib/model";
 import { balance, minor, today } from "@/lib/finance";
 import { Icon, PICKER_ICONS } from "./icon";
+import { Callout } from "./callout";
 
 type T = (s: string) => string;
 type Submit = (data: unknown) => Promise<boolean>;
@@ -78,9 +79,9 @@ function FormShell({
     >
       {children}
       {error && (
-        <p className="form-error" role="alert">
+        <Callout tone="error" compact>
           {error}
-        </p>
+        </Callout>
       )}
       <button
         className={"button full " + (danger ? "danger" : "primary")}
