@@ -50,6 +50,14 @@ export const RELEASES: Release[] = [
         en: "Didn't get the verification email? Ask for a new one from the sign-in or sign-up screen.",
         ar: "لم تصلك رسالة التحقق؟ اطلب رسالة جديدة من شاشة تسجيل الدخول أو إنشاء الحساب.",
       },
+      {
+        en: "Welcome and first-account windows fit laptop screens, and the side menu always shows your profile.",
+        ar: "نافذتا الترحيب وأول حساب تناسبان شاشات الحاسوب المحمول، والقائمة الجانبية تُظهر ملفك دائمًا.",
+      },
+      {
+        en: "Clearer confirmations, warnings and error messages, in both languages.",
+        ar: "رسائل تأكيد وتنبيه وخطأ أوضح، باللغتين.",
+      },
     ],
   },
   {

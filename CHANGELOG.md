@@ -2,7 +2,9 @@
 
 All notable changes. Versions follow `src/lib/release.ts`, which also feeds the in-app "What's new". Detailed notes live in `docs/releases/`.
 
-## [0.4.0] — unreleased (branch `feature/themes-charts-currency`, awaiting owner review) — Your colours, your currency
+## [0.4.0] — 2026-12-10 — Your colours, your currency
+
+Notes: [docs/releases/v0.4.0.md](docs/releases/v0.4.0.md)
 
 - Six colour themes (Evergreen default, Ocean, Indigo, Sunset, Graphite, Rose), each with light and dark layouts; the choice is saved in the profile and applied before first paint on every device.
 - Interactive charts: cash-flow chart by day, week or month with tooltips, keyboard navigation, series toggles, bars/area/table views and click-through to records; interactive spending donut.
@@ -14,6 +16,9 @@ All notable changes. Versions follow `src/lib/release.ts`, which also feeds the 
 - **Resend verification email** on the sign-in and sign-up screens (English and Arabic). It gives the same answer whether or not the address has an account and reports rate limiting clearly.
 - Real email delivery documented for Brevo's SMTP relay (`docs/DEPLOYMENT.md`), using placeholders only; `BETTER_AUTH_URL` must be the public HTTPS origin so emailed links work. Verified locally by the owner with a real inbox; production delivery not yet verified.
 - Tests and CI keep using synthetic accounts and local mail capture: the server browser check pins `SMTP_HOST` to empty so the real provider in `.env.local` is never used.
+- First-run dialogs (welcome preferences and first account) fit laptop screens without sideways scrolling, show "Step 1/2 of 2" guidance and keep their main button visible.
+- The desktop sidebar fits short laptop screens at 100% zoom (tighter spacing, decorative card hidden when height is short).
+- One accessible design for confirmations, notices, warnings and errors across sign-in, sign-up, settings and the app; common server messages are translated into plain language in English and Arabic.
 
 ## [0.3.0] — 2026-12-10 — Easier on phones, faster to add
 

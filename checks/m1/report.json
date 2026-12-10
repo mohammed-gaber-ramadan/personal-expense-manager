@@ -1123,6 +1123,16 @@
       "detail": "419 zones; Asia/Kuwait saved; 5 drop-downs use the theme arrow; tab icon #f3a2c2 = logo"
     },
     {
+      "flow": "Laptop screens at 100%: whole sidebar visible, no sideways page scroll",
+      "passed": true,
+      "detail": "sidebar fits without scrolling at 1280×720, 1366×768, 1296×840, 1440×900, 1536×864, 1920×1080"
+    },
+    {
+      "flow": "Messages share one accessible design (error, warning, offline) in light/dark and English/Arabic",
+      "passed": true,
+      "detail": "form error, currency warning and offline notice render with no axe violations in en/light, ar/dark"
+    },
+    {
       "flow": "no page errors during flows",
       "passed": true,
       "detail": ""

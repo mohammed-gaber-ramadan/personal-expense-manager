@@ -1,5 +1,13 @@
 [
   {
+    "flow": "onboarding dialog fits 1280×720 with its main button visible",
+    "passed": true
+  },
+  {
+    "flow": "first-account dialog fits 1280×720 with its main button visible",
+    "passed": true
+  },
+  {
     "flow": "Signup, local email verification, onboarding, two accounts, salary, cash purchase, card purchase, repayment, refund, reload",
     "passed": true,
     "actual": {
