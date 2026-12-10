@@ -2,11 +2,18 @@
 import { useState, useEffect } from "react";
 import { createAuthClient } from "better-auth/react";
 import { Icon } from "./icon";
+import { Callout } from "./callout";
+type Notice = {
+  title: string;
+  text: React.ReactNode;
+  icon?: string;
+  action?: React.ReactNode;
+};
 import { APP_NAME } from "@/lib/config";
 const client = createAuthClient();
 export function AuthScreen({ kind }: { kind: "signin" | "signup" | "reset" }) {
   const [error, setError] = useState(""),
-    [message, setMessage] = useState(""),
+    [message, setMessage] = useState<Notice | null>(null),
     [busy, setBusy] = useState(false),
     [token, setToken] = useState(""),
     [ar, setAr] = useState(false);
@@ -91,10 +98,16 @@ export function AuthScreen({ kind }: { kind: "signin" | "signup" | "reset" }) {
                   )}
           </p>
           {message && (
-            <div role="status" className="auth-success">
-              <Icon name="check" size={20} />
-              <p>{message}</p>
-            </div>
+            <Callout
+              tone="success"
+              icon={message.icon}
+              title={message.title}
+              actions={message.action}
+              onDismiss={() => setMessage(null)}
+              dismissLabel={t("Dismiss", "إغلاق")}
+            >
+              {message.text}
+            </Callout>
           )}
           {kind !== "reset" && (
             <>
@@ -152,12 +165,64 @@ export function AuthScreen({ kind }: { kind: "signin" | "signup" | "reset" }) {
           <form
             onSubmit={async (e) => {
               e.preventDefault();
+              const resend =
+                (e.nativeEvent as SubmitEvent).submitter?.getAttribute(
+                  "value",
+                ) === "resend-verification";
+              if (resend) {
+                const input = e.currentTarget.elements.namedItem("email");
+                if (
+                  !(input instanceof HTMLInputElement) ||
+                  !input.reportValidity()
+                )
+                  return;
+              }
               const f = new FormData(e.currentTarget),
-                email = String(f.get("email")),
+                email = String(f.get("email")).trim(),
                 password = String(f.get("password"));
               setBusy(true);
               setError("");
+              setMessage(null);
               try {
+                if (resend) {
+                  const result = await client.sendVerificationEmail({
+                    email,
+                    callbackURL: "/",
+                  });
+                  if (result.error)
+                    throw Error(
+                      result.error.status === 429
+                        ? t(
+                            "Too many requests. Please try again later.",
+                            "طلبات كثيرة. حاول مرة أخرى لاحقًا.",
+                          )
+                        : t(
+                            "Unable to request a verification email. Please try again.",
+                            "تعذّر طلب رسالة التحقق. حاول مرة أخرى.",
+                          ),
+                    );
+                  setMessage({
+                    icon: "inbox",
+                    title: t("New link requested", "تم طلب رابط جديد"),
+                    text: (
+                      <>
+                        <p>
+                          {t(
+                            "If this account still needs verification, check your email for a new link.",
+                            "إذا كان حسابك لا يزال بحاجة إلى التحقق، فتحقق من بريدك الإلكتروني للحصول على رابط جديد.",
+                          )}
+                        </p>
+                        <p>
+                          {t(
+                            "It can take a minute. Check your spam or promotions folder too.",
+                            "قد يستغرق ذلك دقيقة. تحقق أيضًا من مجلد الرسائل غير المرغوب فيها أو العروض.",
+                          )}
+                        </p>
+                      </>
+                    ),
+                  });
+                  return;
+                }
                 let result;
                 if (kind === "signup") {
                   result = await client.signUp.email({
@@ -167,12 +232,31 @@ export function AuthScreen({ kind }: { kind: "signin" | "signup" | "reset" }) {
                     callbackURL: "/",
                   });
                   if (!result.error)
-                    setMessage(
-                      t(
-                        "Check your email for a verification link before signing in.",
-                        "تحقق من بريدك الإلكتروني لتأكيد حسابك.",
+                    setMessage({
+                      icon: "inbox",
+                      title: t("Check your inbox", "تحقق من بريدك الوارد"),
+                      text: (
+                        <>
+                          <p>
+                            {t(
+                              "We sent a verification link to",
+                              "أرسلنا رابط تأكيد إلى",
+                            )}{" "}
+                            <bdi dir="ltr">{email}</bdi>.{" "}
+                            {t(
+                              "Open it to activate your workspace, then sign in.",
+                              "افتحه لتفعيل مساحتك، ثم سجّل الدخول.",
+                            )}
+                          </p>
+                          <p>
+                            {t(
+                              "Nothing after a few minutes? Check your spam folder or use “Resend verification email” below.",
+                              "لم يصلك شيء بعد دقائق؟ تحقق من مجلد الرسائل غير المرغوب فيها أو استخدم «إعادة إرسال رسالة التحقق» بالأسفل.",
+                            )}
+                          </p>
+                        </>
                       ),
-                    );
+                    });
                 } else if (kind === "signin") {
                   result = await client.signIn.email({
                     email,
@@ -186,27 +270,48 @@ export function AuthScreen({ kind }: { kind: "signin" | "signup" | "reset" }) {
                     token,
                   });
                   if (!result.error)
-                    setMessage(
-                      t(
+                    setMessage({
+                      title: t("Password updated", "تم تحديث كلمة المرور"),
+                      text: t(
                         "Your password has been reset. You can sign in now.",
                         "تم تغيير كلمة المرور. يمكنك تسجيل الدخول الآن.",
                       ),
-                    );
+                      action: (
+                        <a className="button primary" href="/signin/">
+                          {t("Sign in", "تسجيل الدخول")}
+                        </a>
+                      ),
+                    });
                 } else {
                   result = await client.requestPasswordReset({
                     email,
                     redirectTo: "/reset-password/",
                   });
                   if (!result.error)
-                    setMessage(
-                      t(
-                        "If this address has an account, a password reset link is on its way.",
-                        "إذا كان البريد مسجلًا، فستصلك رسالة استعادة.",
+                    setMessage({
+                      icon: "inbox",
+                      title: t("Check your inbox", "تحقق من بريدك الوارد"),
+                      text: t(
+                        "If this address has an account, a password reset link is on its way. The link works once and expires soon.",
+                        "إذا كان البريد مسجلًا، فستصلك رسالة استعادة. يعمل الرابط مرة واحدة وتنتهي صلاحيته قريبًا.",
                       ),
-                    );
+                    });
                 }
                 if (result.error)
-                  throw Error(result.error.message || "Unable to continue.");
+                  throw Error(
+                    result.error.code === "EMAIL_NOT_VERIFIED"
+                      ? t(
+                          "Please confirm your email address first. Use “Resend verification email” below if you need a new link.",
+                          "يرجى تأكيد بريدك الإلكتروني أولًا. استخدم «إعادة إرسال رسالة التحقق» بالأسفل إن احتجت رابطًا جديدًا.",
+                        )
+                      : result.error.status === 429
+                        ? t(
+                            "Too many attempts. Please wait a moment and try again.",
+                            "محاولات كثيرة. انتظر قليلًا وحاول مرة أخرى.",
+                          )
+                        : result.error.message ||
+                          t("Unable to continue.", "تعذّر المتابعة."),
+                  );
               } catch (e) {
                 setError((e as Error).message);
               } finally {
@@ -264,9 +369,13 @@ export function AuthScreen({ kind }: { kind: "signin" | "signup" | "reset" }) {
               </a>
             )}
             {error && (
-              <div role="alert" className="form-error">
+              <Callout
+                tone="error"
+                compact
+                title={t("We couldn’t complete that", "تعذّر إتمام ذلك")}
+              >
                 {error}
-              </div>
+              </Callout>
             )}
             <button className="button primary full" disabled={busy}>
               {busy
@@ -281,6 +390,17 @@ export function AuthScreen({ kind }: { kind: "signin" | "signup" | "reset" }) {
                     : t("Sign in", "تسجيل الدخول")}
               <Icon name="arrow" size={16} />
             </button>
+            {kind !== "reset" && (
+              <button
+                type="submit"
+                value="resend-verification"
+                formNoValidate
+                className="button full"
+                disabled={busy}
+              >
+                {t("Resend verification email", "إعادة إرسال رسالة التحقق")}
+              </button>
+            )}
           </form>
           <div className="auth-foot">
             {kind === "signup"

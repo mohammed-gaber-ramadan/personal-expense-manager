@@ -35,8 +35,8 @@ const CHAPTERS: Chapter[] = [
         ar: "افتح الرابط في رسالة التأكيد لإثبات هويتك.",
       },
       {
-        en: "Pick your language, theme, time zone and currency. The currency is fixed once you have records.",
-        ar: "اختر اللغة والمظهر والمنطقة الزمنية والعملة. تثبت العملة بعد إضافة السجلات.",
+        en: "Pick your language, light or dark, time zone and currency (26 to choose from). A colour theme can be chosen in Settings.",
+        ar: "اختر اللغة والوضع الفاتح أو الداكن والمنطقة الزمنية والعملة (26 عملة). ويمكنك اختيار سمة الألوان من الإعدادات.",
       },
       {
         en: "Add your first account — for example your cash wallet with what is in it today.",
@@ -429,8 +429,8 @@ const FAQ: { q: L; a: L }[] = [
       ar: "هل يمكنني تغيير العملة لاحقًا؟",
     },
     a: {
-      en: "Not once records exist, so old amounts never change silently. Multi-currency accounts are planned.",
-      ar: "ليس بعد وجود سجلات، حتى لا تتغير المبالغ القديمة دون علمك. الحسابات متعددة العملات مخطط لها.",
+      en: "Yes, in Settings. Once you have records you confirm the change first: amounts keep their numbers (100 stays 100) and are not converted at an exchange rate. Multi-currency accounts with rates are planned.",
+      ar: "نعم، من الإعدادات. بعد وجود سجلات تؤكد التغيير أولًا: تحتفظ المبالغ بأرقامها (100 تبقى 100) ولا تُحوَّل بسعر صرف. الحسابات متعددة العملات بأسعار الصرف مخطط لها.",
     },
   },
   {

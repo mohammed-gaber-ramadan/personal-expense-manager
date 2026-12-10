@@ -2,6 +2,12 @@ node_modules/
 .next/
 out/
 data/
+# Never commit databases or captured mail, wherever they end up
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.db
+mail/
 .env*
 !.env.example
 *.tsbuildinfo
@@ -11,3 +17,8 @@ playwright-report/
 .npm-cache/
 
 shots/
+# Local scratch helpers and diagnostics (not part of the product or its checks)
+checks/commit-msg.txt
+checks/debug-check.mjs
+checks/splice-chart.mjs
+checks/m1/debug-*.png

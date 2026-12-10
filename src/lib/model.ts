@@ -93,6 +93,8 @@ export interface Preferences {
   name: string;
   language: "en" | "ar";
   theme: "light" | "dark" | "system";
+  /** Colour theme saved with the profile; missing means "evergreen". */
+  palette?: Palette;
   currency: string;
   timezone: string;
   weekStart: string;
@@ -111,4 +113,14 @@ export interface State {
   budgets: Budget[];
   backupHistory: { id: string; date: string; name: string; status: string }[];
 }
-export const CURRENCIES = ["EGP", "USD", "SAR", "AED", "EUR"];
+export { CURRENCY_CODES as CURRENCIES } from "./finance";
+/** Colour themes; each has a light and a dark layout. Evergreen is the default. */
+export const PALETTES = [
+  "evergreen",
+  "ocean",
+  "indigo",
+  "amber",
+  "graphite",
+  "rose",
+] as const;
+export type Palette = (typeof PALETTES)[number];

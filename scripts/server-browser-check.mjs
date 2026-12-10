@@ -7,7 +7,7 @@ process.env.DATABASE_PATH = `data/test/browser-${randomBytes(8).toString("hex")}
 process.env.BETTER_AUTH_SECRET =
   "synthetic-browser-test-secret-do-not-use-in-deployment-0000";
 process.env.DEPLOYMENT_KEY = "24".repeat(32);
-delete process.env.SMTP_HOST;
+process.env.SMTP_HOST = "";
 let handle;
 const server = createServer((req, res) =>
   handle ? handle(req, res) : (res.writeHead(503), res.end()),
@@ -44,13 +44,71 @@ try {
   await page
     .getByRole("button", { name: "Create account", exact: true })
     .click();
-  await page.getByRole("status").waitFor();
+  await page.locator(".callout-success").waitFor();
+  await page.screenshot({ path: "checks/server-signup-message.png" });
+  const verificationFiles = readdirSync("data/mail");
+  const verificationMessage = (file) => {
+    const mail = JSON.parse(readFileSync(`data/mail/${file}`, "utf8"));
+    return mail.to === email && mail.subject === "Verify your email"
+      ? mail
+      : null;
+  };
+  if (!verificationFiles.some(verificationMessage))
+    throw Error("Signup verification email not captured");
+
+  await page.goto(base + "/signin/");
+  await page.locator('input[name="email"]').fill(email);
+  await page
+    .getByRole("button", { name: "Resend verification email", exact: true })
+    .click();
+  await page
+    .getByText(
+      "If this account still needs verification, check your email for a new link.",
+    )
+    .waitFor();
   const mail = readdirSync("data/mail")
-    .map((f) => JSON.parse(readFileSync("data/mail/" + f, "utf8")))
-    .find((m) => m.to === email && m.subject === "Verify your email");
-  if (!mail) throw Error("Verification email not captured");
+    .filter((file) => !verificationFiles.includes(file))
+    .map(verificationMessage)
+    .find(Boolean);
+  if (!mail) throw Error("Resent verification email not captured");
+  // First-run dialogs at a common laptop size (1280×720 at 100%): no sideways scrolling,
+  // every field fits, and the main button is visible without scrolling the page.
+  await page.setViewportSize({ width: 1280, height: 720 });
+  const dialogFit = async (name, button) => {
+    const dialog = page.locator("dialog[open]");
+    await dialog.waitFor();
+    await page.waitForTimeout(250);
+    const fit = await dialog.evaluate((d) => {
+      const box = d.getBoundingClientRect();
+      const fields = [...d.querySelectorAll("input, select, textarea")]
+        .filter((el) => el.type !== "hidden" && el.offsetParent)
+        .map((el) => el.getBoundingClientRect());
+      return {
+        sideways: d.scrollWidth > d.clientWidth + 1,
+        clipped: fields.filter(
+          (r) => r.right > box.right + 1 || r.left < box.left - 1,
+        ).length,
+        inViewport: box.bottom <= innerHeight + 1 && box.top >= -1,
+      };
+    });
+    const action = await page
+      .locator("dialog[open]")
+      .getByRole("button", { name: button, exact: true })
+      .boundingBox();
+    const visible =
+      !!action && action.y + action.height <= 720 && action.y >= 0;
+    await page.screenshot({ path: `checks/server-${name}-1280x720.png` });
+    if (fit.sideways || fit.clipped || !fit.inViewport || !visible)
+      throw Error(
+        `${name} dialog does not fit: ${JSON.stringify({ ...fit, buttonVisible: visible })}`,
+      );
+    evidence.push({
+      flow: `${name} dialog fits 1280×720 with its main button visible`,
+      passed: true,
+    });
+  };
   await page.goto(mail.url);
-  await page.locator("dialog").waitFor();
+  await dialogFit("onboarding", "Save preferences");
   await page
     .getByRole("button", { name: "Save preferences", exact: true })
     .click();
@@ -58,6 +116,8 @@ try {
     .locator("dialog")
     .getByRole("heading", { name: "New account", exact: true })
     .waitFor();
+  await dialogFit("first-account", "Create account");
+  await page.setViewportSize({ width: 1440, height: 1000 });
   await page.locator('dialog input[name="name"]').fill("Test cash");
   await page.locator('dialog input[name="opening"]').fill("1000");
   await page

@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { Icon } from "./icon";
+import { Callout } from "./callout";
 
 type T = (s: string) => string;
 interface SessionRow {
@@ -131,12 +132,17 @@ export function SecuritySettings({
   return (
     <div className="security-settings">
       {(message || error) && (
-        <p
-          role={error ? "alert" : "status"}
-          className={error ? "form-error" : "notice"}
+        <Callout
+          tone={error ? "error" : "success"}
+          compact
+          onDismiss={() => {
+            setMessage("");
+            setError("");
+          }}
+          dismissLabel={t("Close")}
         >
           {error || message}
-        </p>
+        </Callout>
       )}
 
       <section aria-labelledby="password-heading">

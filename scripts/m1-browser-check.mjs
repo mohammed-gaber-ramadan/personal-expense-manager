@@ -508,6 +508,379 @@ try {
     },
   );
 
+  // v0.4.0: every colour theme in light and dark — overview (charts) and settings (picker).
+  const paletteNames = {
+    evergreen: "Evergreen",
+    ocean: "Ocean",
+    indigo: "Indigo",
+    amber: "Sunset",
+    graphite: "Graphite",
+    rose: "Rose",
+  };
+  for (const [palette, label] of Object.entries(paletteNames))
+    for (const theme of ["light", "dark"])
+      for (const width of (process.env.THEME_WIDTHS || "390,1440")
+        .split(",")
+        .map(Number)) {
+        const ctx = await browser.newContext({
+          viewport: { width, height: 900 },
+          colorScheme: theme,
+        });
+        const p = await ctx.newPage();
+        const errors = [];
+        p.on("pageerror", (e) => errors.push(e.message));
+        await p.goto(`${base}/?demo=1&view=settings`);
+        await p.getByRole("radio", { name: new RegExp("^" + label) }).click();
+        await p.waitForFunction(
+          (x) => document.documentElement.dataset.palette === x,
+          palette,
+        );
+        for (const view of ["overview", "settings"]) {
+          await p.goto(`${base}/?demo=1&view=${view}`);
+          await p.locator("h1").first().waitFor();
+          await p.waitForTimeout(900);
+          await p.screenshot({
+            path: `checks/m1/theme-${palette}-${theme}-${view}-${width}.png`,
+            fullPage: view === "overview",
+          });
+          const facts = await p.evaluate(() => ({
+            overflow: document.documentElement.scrollWidth > innerWidth + 1,
+            palette: document.documentElement.dataset.palette,
+            theme: document.documentElement.dataset.theme,
+          }));
+          const a11y = await new AxeBuilder({ page: p })
+            .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+            .analyze();
+          report.screens.push({
+            view: `${view}:${palette}`,
+            width,
+            language: "en",
+            theme,
+            ...facts,
+            errors: [...errors],
+            violations: a11y.violations.map((v) => ({
+              id: v.id,
+              impact: v.impact,
+              targets: v.nodes.slice(0, 3).map((n) => n.target.join(" ")),
+            })),
+          });
+        }
+        await ctx.close();
+      }
+
+  await flow(
+    "Colour theme is saved and comes back after reload and on the home page",
+    async () => {
+      const ctx = await browser.newContext({
+        viewport: { width: 1280, height: 900 },
+      });
+      const p = await ctx.newPage();
+      await p.goto(`${base}/?demo=1&view=settings`);
+      await p.getByRole("radio", { name: /^Indigo/ }).click();
+      await p.waitForFunction(
+        () => document.documentElement.dataset.palette === "indigo",
+      );
+      await p.reload();
+      await p.locator("h1").first().waitFor();
+      const afterReload = await p.evaluate(
+        () => document.documentElement.dataset.palette,
+      );
+      const saved = await p.evaluate(
+        () =>
+          JSON.parse(localStorage.getItem("pem-demo-v1")).preferences.palette,
+      );
+      await p.goto(`${base}/welcome/`);
+      const home = await p.evaluate(
+        () => document.documentElement.dataset.palette,
+      );
+      await ctx.close();
+      if (afterReload !== "indigo" || saved !== "indigo" || home !== "indigo")
+        throw Error(JSON.stringify({ afterReload, saved, home }));
+      return "indigo saved in preferences, applied after reload and on the home page";
+    },
+  );
+
+  await flow(
+    "Charts: tooltip on hover, series toggle, area mode, keyboard Enter opens records, donut centre",
+    async () => {
+      const ctx = await browser.newContext({
+        viewport: { width: 1440, height: 1000 },
+      });
+      const p = await ctx.newPage();
+      await p.goto(`${base}/?demo=1`);
+      const chart = p.locator(".flow-chart-v2").first();
+      await chart.waitFor();
+      const box = await chart.boundingBox();
+      await p.mouse.move(box.x + box.width * 0.25, box.y + box.height / 2);
+      const tip = await p.locator(".chart-tooltip").innerText();
+      if (!/Income/.test(tip)) throw Error("No tooltip: " + tip);
+      await p
+        .getByRole("button", { name: "Income", exact: true })
+        .first()
+        .click();
+      if ((await p.locator(".bar-income").count()) !== 0)
+        throw Error("Income still shown");
+      await p
+        .getByRole("button", { name: "Income", exact: true })
+        .first()
+        .click();
+      await p.getByRole("button", { name: "Area", exact: true }).click();
+      if (!(await p.locator(".area-income").count())) throw Error("No area");
+      await p.getByRole("button", { name: "Table", exact: true }).click();
+      const rows = await p.locator(".chart-table tbody tr").count();
+      await p.getByRole("button", { name: "Table", exact: true }).click();
+      await p.locator(".donut-legend button").first().hover();
+      const centre = await p.locator(".donut-label").innerText();
+      if (!/of spending/.test(centre)) throw Error("Donut centre: " + centre);
+      await p.locator(".flow-chart-v2").first().focus();
+      await p.keyboard.press("ArrowRight");
+      await p.keyboard.press("Enter");
+      await p.waitForFunction(
+        () =>
+          location.search.includes("view=transactions") &&
+          location.search.includes("period=custom"),
+      );
+      const url = new URL(p.url()).search;
+      await ctx.close();
+      return `tooltip shown; toggles, area and table (${rows} rows) work; donut centre "${centre.replace(/\s+/g, " ")}"; Enter opened ${url}`;
+    },
+  );
+
+  await flow(
+    "Currency: choose USD with confirmation; amounts keep their numbers",
+    async () => {
+      const ctx = await browser.newContext({
+        viewport: { width: 1280, height: 900 },
+      });
+      const p = await ctx.newPage();
+      await p.goto(`${base}/?demo=1&view=settings`);
+      await p.locator('select[name="currency"]').selectOption("USD");
+      await p.getByText("I understand that amounts are not converted.").click();
+      await p.getByRole("button", { name: "Save preferences" }).click();
+      await p.waitForFunction(
+        () =>
+          JSON.parse(localStorage.getItem("pem-demo-v1")).preferences
+            .currency === "USD",
+      );
+      await p.goto(`${base}/?demo=1`);
+      const income = await p
+        .locator(".summary-card .metric-value")
+        .first()
+        .innerText();
+      await ctx.close();
+      if (!/38,000\.00/.test(income) || !/\$|US/.test(income))
+        throw Error("Income shows " + income);
+      return "income now " + income.replace(/\s/g, " ");
+    },
+  );
+
+  await flow(
+    "Site icon: favicon, SVG icon, apple touch icon and manifest are linked and served",
+    async () => {
+      const ctx = await browser.newContext();
+      const p = await ctx.newPage();
+      await p.goto(`${base}/welcome/`);
+      const links = await p.evaluate(() =>
+        [
+          ...document.querySelectorAll(
+            'link[rel~="icon"], link[rel="apple-touch-icon"], link[rel="manifest"]',
+          ),
+        ].map((l) => l.getAttribute("href")),
+      );
+      for (const href of [
+        "/favicon.ico",
+        "/icon.svg",
+        "/apple-touch-icon.png",
+        "/manifest.webmanifest",
+      ]) {
+        if (!links.some((l) => l?.startsWith(href)))
+          throw Error("Missing link " + href + " in " + links);
+        const r = await p.request.get(base + href);
+        if (r.status() !== 200) throw Error(href + " status " + r.status());
+      }
+      await ctx.close();
+      return links.join(", ");
+    },
+  );
+
+  await flow(
+    "Settings: full time-zone list, saved choice, themed drop-down arrows, tab icon matches logo colour",
+    async () => {
+      const ctx = await browser.newContext({
+        viewport: { width: 1280, height: 900 },
+        colorScheme: "dark",
+      });
+      const p = await ctx.newPage();
+      await p.goto(`${base}/?demo=1&view=settings`);
+      const zones = await p.locator('select[name="timezone"] option').count();
+      if (zones < 300) throw Error("Only " + zones + " time zones");
+      await p.locator('select[name="timezone"]').selectOption("Asia/Kuwait");
+      await p.getByRole("button", { name: "Save preferences" }).click();
+      await p.waitForFunction(
+        () =>
+          JSON.parse(localStorage.getItem("pem-demo-v1")).preferences
+            .timezone === "Asia/Kuwait",
+      );
+      await p.getByRole("radio", { name: /^Rose/ }).click();
+      await p.waitForFunction(
+        () => document.documentElement.dataset.palette === "rose",
+      );
+      const look = await p.evaluate(() => {
+        const css = getComputedStyle(document.documentElement);
+        const probe = document.createElement("i");
+        probe.style.color = css.getPropertyValue("--primary");
+        document.body.append(probe);
+        const primary = getComputedStyle(probe).color;
+        probe.remove();
+        const selects = [...document.querySelectorAll("select")].filter(
+          (s) => !s.closest(".period-select"),
+        );
+        return {
+          primary,
+          arrows: selects.map((s) => getComputedStyle(s).backgroundImage),
+          appearance: selects.map((s) => getComputedStyle(s).appearance),
+          icon: decodeURIComponent(
+            document.querySelector("link#theme-icon")?.href || "",
+          ),
+          logo: getComputedStyle(document.querySelector(".brand-mark"))
+            .backgroundColor,
+        };
+      });
+      if (!look.arrows.every((a) => a.includes(look.primary)))
+        throw Error(
+          "Arrow not theme coloured: " + look.arrows[0] + " vs " + look.primary,
+        );
+      if (!look.appearance.every((a) => a === "none"))
+        throw Error("Native arrow still used");
+      const hex = (rgb) =>
+        "#" +
+        rgb
+          .match(/\d+/g)
+          .slice(0, 3)
+          .map((n) => Number(n).toString(16).padStart(2, "0"))
+          .join("");
+      if (!look.icon.toLowerCase().includes(hex(look.logo)))
+        throw Error("Tab icon colour differs from logo " + hex(look.logo));
+      await p.locator('select[name="timezone"]').focus();
+      await p.screenshot({
+        path: "checks/m1/settings-dropdowns-rose-dark.png",
+        clip: { x: 260, y: 200, width: 780, height: 460 },
+      });
+      await ctx.close();
+      return `${zones} zones; Asia/Kuwait saved; ${look.arrows.length} drop-downs use the theme arrow; tab icon ${hex(look.logo)} = logo`;
+    },
+  );
+
+  await flow(
+    "Laptop screens at 100%: whole sidebar visible, no sideways page scroll",
+    async () => {
+      const results = [];
+      for (const [width, height] of [
+        [1280, 720],
+        [1366, 768],
+        [1296, 840],
+        [1440, 900],
+        [1536, 864],
+        [1920, 1080],
+      ]) {
+        const ctx = await browser.newContext({ viewport: { width, height } });
+        const p = await ctx.newPage();
+        await p.goto(`${base}/?demo=1&view=accounts`);
+        await p.locator("h1").first().waitFor();
+        const fit = await p.evaluate(() => {
+          const side = document.querySelector(".sidebar");
+          const profile = document
+            .querySelector(".sidebar .profile")
+            .getBoundingClientRect();
+          return {
+            profileVisible:
+              profile.bottom <= innerHeight + 1 && profile.height > 0,
+            sidebarScrolls: side.scrollHeight > side.clientHeight + 1,
+            pageSideways: document.documentElement.scrollWidth > innerWidth + 1,
+          };
+        });
+        if (width === 1280)
+          await p.screenshot({
+            path: "checks/m1/laptop-1280x720-accounts.png",
+          });
+        await ctx.close();
+        if (!fit.profileVisible || fit.sidebarScrolls || fit.pageSideways)
+          throw Error(`${width}×${height}: ${JSON.stringify(fit)}`);
+        results.push(`${width}×${height}`);
+      }
+      return "sidebar fits without scrolling at " + results.join(", ");
+    },
+  );
+
+  await flow(
+    "Messages share one accessible design (error, warning, offline) in light/dark and English/Arabic",
+    async () => {
+      const seen = [];
+      for (const [language, theme] of [
+        ["en", "light"],
+        ["ar", "dark"],
+      ]) {
+        const ctx = await browser.newContext({
+          viewport: { width: 1280, height: 900 },
+          colorScheme: theme,
+        });
+        const p = await ctx.newPage();
+        await p.goto(`${base}/?demo=1`);
+        await p.locator(".summary-card").first().waitFor();
+        if (language === "ar") {
+          await p
+            .getByRole("button", { name: "Change language", exact: true })
+            .click();
+          await p.waitForFunction(() => document.documentElement.dir === "rtl");
+        }
+        // Form error inside the add dialog.
+        await p.locator(".add-main").click();
+        await p.locator('input[name="amount"]').fill("abc");
+        await p.locator('select[name="category"]').selectOption("food");
+        await p.locator("dialog .save-button").click();
+        const formError = p.locator("dialog .callout-error");
+        await formError.waitFor();
+        const a1 = await new AxeBuilder({ page: p })
+          .include("dialog")
+          .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+          .analyze();
+        await p.screenshot({
+          path: `checks/m1/message-form-error-${language}-${theme}.png`,
+          clip: await p.locator("dialog").boundingBox(),
+        });
+        await p.keyboard.press("Escape");
+        // Currency warning in Settings.
+        await p.goto(`${base}/?demo=1&view=settings`);
+        await p.locator('select[name="currency"]').selectOption("USD");
+        const warning = p.locator(".preferences-form .callout-warning");
+        await warning.waitFor();
+        // Offline notice.
+        await ctx.setOffline(true);
+        await p.evaluate(() => window.dispatchEvent(new Event("offline")));
+        await p.locator(".content > .callout-warning").first().waitFor();
+        await warning.scrollIntoViewIfNeeded();
+        const a2 = await new AxeBuilder({ page: p })
+          .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+          .analyze();
+        await p.screenshot({
+          path: `checks/m1/message-warning-${language}-${theme}.png`,
+        });
+        await ctx.setOffline(false);
+        const violations = [...a1.violations, ...a2.violations].map(
+          (v) => v.id,
+        );
+        if (violations.length)
+          throw Error(`${language}/${theme} axe: ${violations.join(",")}`);
+        seen.push(`${language}/${theme}`);
+        await ctx.close();
+      }
+      return (
+        "form error, currency warning and offline notice render with no axe violations in " +
+        seen.join(", ")
+      );
+    },
+  );
+
   report.flows.push({
     flow: "no page errors during flows",
     passed: !pageErrors.length,

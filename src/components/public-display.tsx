@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Icon } from "./icon";
+import { applyBrandIcon } from "@/lib/brand-icon";
 
 export type Lang = "en" | "ar";
 type ThemePref = "light" | "dark" | "system";
@@ -18,6 +19,7 @@ export function usePublicDisplay() {
         return JSON.parse(localStorage.getItem("pem-display") || "{}") as {
           language?: Lang;
           theme?: ThemePref;
+          palette?: string;
         };
       } catch {
         return {};
@@ -25,6 +27,7 @@ export function usePublicDisplay() {
     };
     const p = read();
     setLang(p.language === "ar" ? "ar" : "en");
+    document.documentElement.dataset.palette = p.palette || "evergreen";
     const m = matchMedia("(prefers-color-scheme: dark)");
     const apply = () => {
       const pref = read().theme || "system";
@@ -32,6 +35,7 @@ export function usePublicDisplay() {
         pref === "system" ? (m.matches ? "dark" : "light") : pref;
       document.documentElement.dataset.theme = resolved;
       setTheme(resolved);
+      applyBrandIcon();
     };
     apply();
     m.addEventListener("change", apply);
@@ -62,6 +66,7 @@ export function usePublicDisplay() {
       save({ theme: next });
       document.documentElement.dataset.theme = next;
       setTheme(next);
+      applyBrandIcon();
     },
   };
 }

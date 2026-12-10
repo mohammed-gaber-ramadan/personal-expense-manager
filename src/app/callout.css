@@ -1,0 +1,193 @@
+/* Shared message design (success, info, warning, error), tinted from the active colour theme. */
+.callout {
+  --tone: var(--primary);
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 16px 18px;
+  border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--tone) 28%, var(--border));
+  border-inline-start: 4px solid var(--tone);
+  background: color-mix(in srgb, var(--tone) 8%, var(--surface));
+  color: var(--text);
+  box-shadow: 0 6px 18px -12px color-mix(in srgb, var(--tone) 60%, transparent);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  animation: callout-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+  text-align: start;
+}
+.callout-success {
+  --tone: var(--green);
+}
+.callout-info {
+  --tone: var(--primary);
+}
+.callout-warning {
+  --tone: var(--sand);
+}
+.callout-error {
+  --tone: var(--error);
+}
+.callout-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: 36px;
+  block-size: 36px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--tone) 18%, var(--surface));
+  color: color-mix(in srgb, var(--tone) 78%, var(--text));
+}
+.callout-body {
+  flex: 1;
+  min-inline-size: 0;
+  display: grid;
+  gap: 4px;
+  padding-block-start: 1px;
+}
+.callout-title {
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+.callout-text {
+  font-size: 13px;
+  color: color-mix(in srgb, var(--text) 82%, var(--muted));
+}
+.callout-text p {
+  margin: 0;
+}
+.callout-text p + p {
+  margin-top: 6px;
+}
+.callout-text bdi,
+.callout-text b {
+  color: var(--text);
+  font-weight: 650;
+}
+.callout-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.callout-actions .button {
+  min-height: 36px;
+  padding: 0 14px;
+  font-size: 12px;
+}
+.callout-close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: 32px;
+  block-size: 32px;
+  margin: -4px -6px 0 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+html[dir="rtl"] .callout-close {
+  margin: -4px 0 0 -6px;
+}
+.callout-close:hover {
+  background: color-mix(in srgb, var(--tone) 14%, transparent);
+  color: var(--text);
+}
+.callout-compact {
+  padding: 11px 14px;
+  gap: 11px;
+  border-radius: 12px;
+}
+.callout-compact .callout-icon {
+  inline-size: 28px;
+  block-size: 28px;
+  border-radius: 9px;
+}
+.callout-compact .callout-text {
+  font-size: 12.5px;
+}
+.callout .check {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  font-weight: 650;
+  color: var(--text);
+  cursor: pointer;
+}
+.callout .check input[type="checkbox"] {
+  inline-size: 22px;
+  block-size: 22px;
+  margin: 1px;
+  flex: none;
+  accent-color: var(--primary);
+}
+.currency-warning-body p {
+  margin: 0;
+}
+/* Spacing where callouts sit inside forms and pages */
+.auth-form > .callout {
+  margin-bottom: 22px;
+}
+.entry-form > .callout,
+.inline-form > .callout,
+.preferences-form > .callout {
+  margin: 0;
+}
+.content > .callout {
+  margin-bottom: 18px;
+}
+.modal-body > .callout {
+  margin-top: 14px;
+}
+/* Floating error (bottom of the screen) */
+.callout-floating {
+  position: fixed;
+  inset-block-end: 25px;
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+  z-index: 60;
+  inline-size: min(560px, calc(100vw - 28px));
+  background: color-mix(in srgb, var(--tone) 9%, var(--surface));
+  box-shadow: 0 18px 50px -12px #0005;
+  animation: callout-rise 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+html[dir="rtl"] .callout-floating {
+  transform: translateX(50%);
+}
+@media (max-width: 700px) {
+  .callout-floating {
+    inset-block-end: calc(88px + env(safe-area-inset-bottom));
+  }
+}
+@keyframes callout-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes callout-rise {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .callout,
+  .callout-floating {
+    animation: none;
+  }
+}

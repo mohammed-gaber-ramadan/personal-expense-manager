@@ -80,6 +80,9 @@ import {
   History,
   Lightbulb,
   CirclePlay,
+  CircleCheckBig,
+  TriangleAlert,
+  MailCheck,
 } from "lucide-react";
 const icons = {
   overview: LayoutDashboard,
@@ -167,6 +170,9 @@ const icons = {
   history: History,
   tip: Lightbulb,
   demo: CirclePlay,
+  success: CircleCheckBig,
+  alert: TriangleAlert,
+  inbox: MailCheck,
 };
 export const PICKER_ICONS = [
   "wallet",

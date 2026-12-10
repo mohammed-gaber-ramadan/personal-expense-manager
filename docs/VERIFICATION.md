@@ -47,3 +47,13 @@ Owner requests delivered: full-height phone main menu (replaces the small "More"
 Passed locally: typecheck, format, 24 tests, check:i18n (232 keys), browser-check.mjs (20), m1-browser-check.mjs (140 screens incl. home and guide at 5 widths in en/ar light/dark with no overflow, page errors or axe WCAG 2.2 AA violations; 12 flows), server-browser-check.mjs, Craft Anything rebuild_check.
 
 Not verified: real phones/Safari, screen-reader pass, Google/SMTP/Drive providers.
+
+# Email delivery and resend — December 10, 2026 (AUTH-01, branch feature/themes-charts-currency)
+
+Owner-verified (isolated local account and database, Brevo SMTP relay via the existing Nodemailer adapter, settings only in the ignored `.env.local`): a fresh sign-up email, a **Resend verification email** request and a password-reset email arrived in a real inbox; the verification link worked; sign-in succeeded after the reset. Public production delivery is not yet verified.
+
+Builder checks on this computer (Windows x64, Node 24.20.0, synthetic `@example.test` accounts, local capture only):
+
+- `npm run format:check`, `npm run typecheck`, `npm test` (30 tests), `npm run check:i18n`, `npm run build`: passed.
+- `node scripts/server-browser-check.mjs`: passed — sign-up, captured verification email, **resend from the sign-in screen produces a new captured message whose link completes verification**, onboarding, money-sanity totals, device sign-out, password change, account deletion. It ran with the real provider present in `.env.local`; all test messages were written to `data/mail`, so none were sent through the provider.
+- Craft Anything rebuild_check: build passed.

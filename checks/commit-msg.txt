@@ -1,7 +1,0 @@
-REL-01: prepare v0.3.0 release notes, changelog and version
-
-- docs/releases/v0.3.0.md: highlights, upgrade notes, verification, known limitations.
-- CHANGELOG.md covering v0.1.0 to v0.3.0 (matches src/lib/release.ts).
-- package.json version 0.3.0; README points to the current release.
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

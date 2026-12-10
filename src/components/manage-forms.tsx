@@ -4,6 +4,7 @@ import type { State } from "@/lib/model";
 import { METHOD_TYPES } from "@/lib/model";
 import { balance, minor, today } from "@/lib/finance";
 import { Icon, PICKER_ICONS } from "./icon";
+import { Callout } from "./callout";
 
 type T = (s: string) => string;
 type Submit = (data: unknown) => Promise<boolean>;
@@ -78,9 +79,9 @@ function FormShell({
     >
       {children}
       {error && (
-        <p className="form-error" role="alert">
+        <Callout tone="error" compact>
           {error}
-        </p>
+        </Callout>
       )}
       <button
         className={"button full " + (danger ? "danger" : "primary")}
@@ -120,7 +121,7 @@ export function AccountForm({
           icon: f.get("icon"),
           opening:
             !a && String(f.get("opening") || "").trim()
-              ? minor(String(f.get("opening")))
+              ? minor(String(f.get("opening")), state.preferences.currency)
               : 0,
         })
       }
@@ -202,7 +203,11 @@ export function AdjustForm({
       onSubmit={(f) => {
         const raw = String(f.get("target")).trim();
         const negative = raw.startsWith("-") || raw.startsWith("−");
-        const value = minor(raw.replace(/^[-−]/, "") || "0");
+        const cleaned = raw.replace(/^[-−]/, "");
+        // A balance of zero is a valid target (for example a card paid off).
+        const value = /^[0٠]*([.٫][0٠]*)?$/.test(cleaned)
+          ? 0
+          : minor(cleaned, state.preferences.currency);
         return submit({
           accountId: a.id,
           target: negative ? -value : value,

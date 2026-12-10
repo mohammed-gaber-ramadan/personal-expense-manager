@@ -1,26 +1,105 @@
 import type { Account, State, Transaction, Rule } from "./model";
-export function minor(input: string): number {
+/**
+ * Reporting currencies and their minor-unit digits (ISO 4217). Amounts are stored as integers
+ * in the currency's smallest unit: 1 EGP = 100, 1 KWD = 1000, 1 JPY = 1.
+ */
+export const CURRENCY_DIGITS: Record<string, number> = {
+  EGP: 2,
+  USD: 2,
+  EUR: 2,
+  GBP: 2,
+  SAR: 2,
+  AED: 2,
+  QAR: 2,
+  KWD: 3,
+  BHD: 3,
+  OMR: 3,
+  JOD: 3,
+  IQD: 3,
+  LYD: 3,
+  TND: 3,
+  MAD: 2,
+  DZD: 2,
+  LBP: 2,
+  SDG: 2,
+  TRY: 2,
+  INR: 2,
+  PKR: 2,
+  CAD: 2,
+  AUD: 2,
+  CHF: 2,
+  CNY: 2,
+  JPY: 0,
+};
+export const CURRENCY_CODES = Object.keys(CURRENCY_DIGITS);
+export function digits(currency = "EGP") {
+  return CURRENCY_DIGITS[currency] ?? 2;
+}
+/** Parse a typed amount (Western, Arabic-Indic or Persian digits) into minor units of `currency`. */
+export function minor(input: string, currency = "EGP"): number {
+  const d = digits(currency);
   const s = input
     .trim()
     .replace(/[٠-٩]/g, (c) => String(c.charCodeAt(0) - 1632))
     .replace(/[۰-۹]/g, (c) => String(c.charCodeAt(0) - 1776))
     .replace("٫", ".")
     .replace(/٬/g, "");
-  if (!/^\d{1,10}(\.\d{1,2})?$/.test(s))
-    throw Error("Enter a positive amount with at most 2 decimal places.");
+  const pattern = d ? new RegExp(`^\\d{1,10}(\\.\\d{1,${d}})?$`) : /^\d{1,12}$/;
+  if (!pattern.test(s))
+    throw Error(
+      d
+        ? `Enter a positive amount with at most ${d} decimal places.`
+        : "Enter a positive whole amount (this currency has no decimals).",
+    );
   const [a, b = ""] = s.split(".");
-  const n = Number(a) * 100 + Number(b.padEnd(2, "0"));
+  const n = Number(a) * 10 ** d + Number(b.padEnd(d, "0") || 0);
   if (!Number.isSafeInteger(n) || n <= 0)
     throw Error("Amount must be greater than zero.");
   return n;
 }
+/** Minor units as plain decimal text for inputs and CSV ("12.50"), never through floating point. */
+export function plainAmount(n: number, currency = "EGP") {
+  const d = digits(currency);
+  const sign = n < 0 ? "-" : "";
+  const s = String(Math.abs(n)).padStart(d + 1, "0");
+  return d ? `${sign}${s.slice(0, -d)}.${s.slice(-d)}` : sign + s;
+}
 export function money(n: number, currency = "EGP", language = "en") {
+  const d = digits(currency);
   return new Intl.NumberFormat(language === "ar" ? "ar-EG" : "en-EG", {
     style: "currency",
     currency,
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(n / 100);
+    minimumFractionDigits: d,
+    maximumFractionDigits: d,
+  }).format(n / 10 ** d);
+}
+/**
+ * Re-express every stored amount for a new reporting currency (CFG-01). Amounts keep their
+ * face value (12.50 EGP becomes 12.50 USD): nothing is converted at an exchange rate. Moving to a
+ * currency with fewer decimals is refused when any amount would lose its fraction.
+ */
+export function changeCurrency(state: State, currency: string) {
+  if (!(currency in CURRENCY_DIGITS)) throw Error("Unsupported currency.");
+  const from = digits(state.preferences.currency),
+    to = digits(currency);
+  const scale = (n: number) => {
+    if (to >= from) return n * 10 ** (to - from);
+    const f = 10 ** (from - to);
+    if (n % f !== 0)
+      throw Error(
+        `Some amounts have fractions that ${currency} cannot hold. Choose a currency with ${from} decimal places.`,
+      );
+    return n / f;
+  };
+  for (const t of state.transactions) {
+    t.amount = scale(t.amount);
+    for (const e of t.entries) e.amount = scale(e.amount);
+    t.currency = currency;
+  }
+  for (const r of state.rules) r.amount = scale(r.amount);
+  for (const b of state.budgets) b.amount = scale(b.amount);
+  state.preferences.currency = currency;
+  return state;
 }
 export function validDate(s: string) {
   return (
@@ -412,6 +491,52 @@ export function largestExpenses(state: State, from: string, to: string, n = 5) {
     .filter((t) => t.type === "expense" && inRange(t, from, to))
     .sort((a, b) => b.amount - a.amount || b.date.localeCompare(a.date))
     .slice(0, n);
+}
+export interface FlowPoint {
+  from: string;
+  to: string;
+  income: number;
+  expenses: number;
+  flow: number;
+}
+/**
+ * Posted income, net expenses (refunds subtracted) and net flow over [from, to] in calendar buckets:
+ * days for up to 45 days, 7-day weeks up to about 7 months, otherwise calendar months.
+ * One pass over the records; sums always equal `totals(state, from, to)`.
+ */
+export function flowSeries(state: State, from: string, to: string) {
+  const days = Math.round((Date.parse(to) - Date.parse(from)) / DAY) + 1;
+  const unit: "day" | "week" | "month" =
+    days <= 45 ? "day" : days <= 214 ? "week" : "month";
+  const points: FlowPoint[] = [];
+  let cursor = from;
+  while (cursor <= to && points.length < 400) {
+    let end: string;
+    if (unit === "day") end = cursor;
+    else if (unit === "week") end = shift(cursor, 6);
+    else end = monthEnd(cursor.slice(0, 7));
+    if (end > to) end = to;
+    points.push({ from: cursor, to: end, income: 0, expenses: 0, flow: 0 });
+    cursor = shift(end, 1);
+  }
+  for (const t of state.transactions) {
+    if (t.trashed || t.status !== "posted" || t.date < from || t.date > to)
+      continue;
+    if (!["income", "expense", "refund"].includes(t.type)) continue;
+    let lo = 0,
+      hi = points.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if (points[mid].from <= t.date) lo = mid;
+      else hi = mid - 1;
+    }
+    const p = points[lo];
+    if (t.type === "income") p.income += t.amount;
+    else if (t.type === "expense") p.expenses += t.amount;
+    else p.expenses -= t.amount;
+  }
+  for (const p of points) p.flow = p.income - p.expenses;
+  return { unit, points };
 }
 /** Adds records that later versions expect, without touching user data. */
 export function upgradeState(state: State) {

@@ -2,7 +2,7 @@
 
 A mobile-first bilingual finance application with Next.js, React, TypeScript, Better Auth and SQLite on Node 24 LTS. **M0 is locally verified; full public-launch scope is still in progress.** No external account was created or site published.
 
-**Current release: v0.3.0** (10 December 2026) — see [CHANGELOG.md](CHANGELOG.md) and [docs/releases/v0.3.0.md](docs/releases/v0.3.0.md). The in-app guide at `/guide/` shows the same history.
+**Current release: v0.4.0** (10 December 2026) — see [CHANGELOG.md](CHANGELOG.md) and [docs/releases/v0.4.0.md](docs/releases/v0.4.0.md). The in-app guide at `/guide/` shows the same history.
 
 ## Run locally
 

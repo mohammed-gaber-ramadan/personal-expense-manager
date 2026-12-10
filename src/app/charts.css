@@ -1,0 +1,337 @@
+/* Interactive charts (DASH-01). Colours come from the active colour theme's chart tokens. */
+.chart-card {
+  display: grid;
+  gap: 12px;
+  min-inline-size: 0;
+}
+.chart-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: center;
+}
+.chart-legend-buttons,
+.segmented {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.chart-legend-buttons button,
+.segmented button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-block-size: 34px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.chart-legend-buttons button.off {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+.chart-legend-buttons button.off i {
+  opacity: 0.35;
+}
+.chart-legend-buttons i {
+  inline-size: 10px;
+  block-size: 10px;
+  border-radius: 3px;
+}
+.chart-legend-buttons i.line,
+.chart-tooltip i.line {
+  block-size: 3px;
+  inline-size: 14px;
+  border-radius: 2px;
+}
+.segmented {
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  gap: 2px;
+}
+.segmented button {
+  border: 0;
+  background: none;
+  min-block-size: 30px;
+}
+.segmented button[aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--primary);
+  font-weight: 650;
+  box-shadow: var(--shadow);
+}
+.flow-chart-v2 {
+  position: relative;
+  inline-size: 100%;
+  border-radius: 12px;
+  outline-offset: 4px;
+  touch-action: pan-y;
+}
+.flow-chart-v2 svg {
+  display: block;
+  overflow: visible;
+}
+.chart-grid line {
+  stroke: var(--chart-grid);
+  stroke-dasharray: 3 4;
+}
+.chart-grid line.zero {
+  stroke: color-mix(in srgb, var(--muted) 45%, transparent);
+  stroke-dasharray: none;
+}
+.chart-grid text,
+.chart-x {
+  fill: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.chart-hover {
+  fill: color-mix(in srgb, var(--primary) 9%, transparent);
+}
+.bar {
+  transition:
+    y 0.45s cubic-bezier(0.2, 0.8, 0.2, 1),
+    height 0.45s cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 0.2s;
+}
+.bar-income {
+  fill: var(--chart-income);
+}
+.bar-expenses {
+  fill: var(--chart-expense);
+}
+g.dim .bar {
+  opacity: 0.45;
+}
+.area {
+  stroke: none;
+}
+.line {
+  fill: none;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.line-income {
+  stroke: var(--chart-income);
+}
+.line-expense {
+  stroke: var(--chart-expense);
+}
+.line-flow {
+  stroke: var(--chart-flow);
+  stroke-dasharray: 6 5;
+}
+.mode-area .line-flow {
+  stroke-dasharray: none;
+}
+.dot-flow {
+  fill: var(--surface);
+  stroke: var(--chart-flow);
+  stroke-width: 2;
+  transition: r 0.15s;
+}
+.dot-flow.active {
+  fill: var(--chart-flow);
+}
+.chart-hit {
+  fill: transparent;
+  cursor: pointer;
+}
+.chart-tooltip {
+  position: absolute;
+  inset-block-start: 6px;
+  transform: translateX(-50%);
+  z-index: 3;
+  display: grid;
+  gap: 5px;
+  min-inline-size: 170px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: 0 10px 30px #0000002b;
+  font-size: 12px;
+  pointer-events: none;
+}
+html[dir="rtl"] .chart-tooltip {
+  transform: translateX(50%);
+}
+.chart-tooltip strong {
+  font-size: 12px;
+}
+.chart-tooltip span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.chart-tooltip span bdi {
+  margin-inline-start: auto;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.chart-tooltip i {
+  inline-size: 9px;
+  block-size: 9px;
+  border-radius: 3px;
+  flex: none;
+}
+.chart-tooltip small {
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.chart-table {
+  max-block-size: 300px;
+  overflow: auto;
+}
+
+.panel > .chart-card {
+  padding: 18px 22px 16px;
+}
+.panel > .donut-v2 {
+  padding: 18px 22px 20px;
+}
+.category-panel .donut-legend {
+  max-block-size: 200px;
+}
+@media (max-width: 700px) {
+  .panel > .chart-card,
+  .panel > .donut-v2 {
+    padding-inline: 14px;
+  }
+}
+
+/* Donut */
+.donut-v2 {
+  display: grid;
+  gap: 14px;
+}
+.donut-figure {
+  position: relative;
+  inline-size: 220px;
+  block-size: 220px;
+  margin-inline: auto;
+}
+.donut-figure svg {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+.donut-track {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 26;
+}
+.donut-seg {
+  fill: none;
+  stroke-width: 26;
+  cursor: pointer;
+  transition:
+    stroke-dasharray 0.8s cubic-bezier(0.2, 0.8, 0.2, 1),
+    stroke-width 0.2s,
+    opacity 0.2s;
+}
+.donut-seg.active {
+  stroke-width: 34;
+}
+.donut-seg.dim {
+  opacity: 0.4;
+}
+.donut-label {
+  position: absolute;
+  inset: 44px;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  gap: 2px;
+  pointer-events: none;
+}
+.donut-label small,
+.donut-label span {
+  color: var(--muted);
+  font-size: 11px;
+}
+.donut-label strong {
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+@media (max-width: 480px) {
+  .donut-label {
+    inset: 38px;
+  }
+  .donut-label strong {
+    font-size: 14px;
+  }
+}
+.donut-legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+  max-block-size: 220px;
+  overflow: auto;
+}
+.donut-legend button {
+  inline-size: 100%;
+  display: grid;
+  grid-template-columns: auto 1fr auto 3.2em;
+  gap: 10px;
+  align-items: center;
+  min-block-size: 38px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.donut-legend button:hover,
+.donut-legend button.active {
+  background: var(--primary-soft);
+}
+.donut-legend i {
+  inline-size: 10px;
+  block-size: 10px;
+  border-radius: 50%;
+}
+.donut-legend strong,
+.donut-legend small {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.donut-legend small {
+  color: var(--muted);
+  text-align: end;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bar,
+  .donut-seg,
+  .dot-flow {
+    transition: none;
+  }
+}
+@media (max-width: 480px) {
+  .chart-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .donut-figure {
+    inline-size: 200px;
+    block-size: 200px;
+  }
+}

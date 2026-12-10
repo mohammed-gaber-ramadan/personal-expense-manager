@@ -19,4 +19,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: node scripts/browser-check.mjs
       - run: node scripts/m1-browser-check.mjs
+      # Synthetic accounts and local mail capture only: never give CI real SMTP credentials.
       - run: node scripts/server-browser-check.mjs
+        env:
+          SMTP_HOST: ""

@@ -4,6 +4,9 @@ const src = [
   "src/components/money-app.tsx",
   "src/components/manage-forms.tsx",
   "src/components/security-settings.tsx",
+  "src/components/mobile-menu.tsx",
+  "src/components/charts.tsx",
+  "src/components/appearance.tsx",
 ]
   .map((f) => readFileSync(f, "utf8"))
   .join("\n");

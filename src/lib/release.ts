@@ -1,5 +1,5 @@
 /** Product version and "What's new" history shown in the guide and on the home page. */
-export const VERSION = "0.3.0";
+export const VERSION = "0.4.0";
 export const RELEASE_STAGE = {
   en: "Preview — not yet publicly launched",
   ar: "نسخة تجريبية — لم تُطلق للعامة بعد",
@@ -13,6 +13,53 @@ export interface Release {
 }
 
 export const RELEASES: Release[] = [
+  {
+    version: "0.4.0",
+    date: "2026-12-10",
+    title: { en: "Your colours, your currency", ar: "ألوانك وعملتك" },
+    items: [
+      {
+        en: "Six colour themes — Evergreen, Ocean, Indigo, Sunset, Graphite and Rose — each with light and dark layouts, saved to your profile.",
+        ar: "ست سمات ألوان — الأخضر الهادئ والمحيط والنيلي والغروب والجرافيت والوردي — لكل منها تصميم فاتح وداكن، وتُحفظ في ملفك.",
+      },
+      {
+        en: "Interactive charts: hover or use the keyboard for details, hide series, switch between bars, area and a table, and open the exact records.",
+        ar: "رسوم تفاعلية: مرّر أو استخدم لوحة المفاتيح للتفاصيل، وأخفِ البيانات، وبدّل بين الأعمدة والمساحة والجدول، وافتح السجلات المطابقة.",
+      },
+      {
+        en: "26 currencies, including 3-decimal ones like KWD and BHD; change your currency at any time with a clear confirmation.",
+        ar: "26 عملة، منها عملات بثلاث خانات عشرية مثل الدينار الكويتي والبحريني؛ وغيّر عملتك متى شئت مع تأكيد واضح.",
+      },
+      {
+        en: "Site icon matching the logo in the browser tab (in your theme colour), on phone home screens and as an app icon.",
+        ar: "أيقونة للموقع مطابقة للشعار في تبويب المتصفح (بلون سمتك)، وعلى شاشة الهاتف وكأيقونة تطبيق.",
+      },
+      {
+        en: "Every time zone in Settings, grouped by region with its UTC offset, plus one tap to use your device's zone.",
+        ar: "كل المناطق الزمنية في الإعدادات مجمّعة حسب المنطقة مع فرق التوقيت، ولمسة واحدة لاستخدام منطقة جهازك.",
+      },
+      {
+        en: "Drop-down menus follow your colour theme in light and dark.",
+        ar: "القوائم المنسدلة تتبع سمة الألوان في الوضعين الفاتح والداكن.",
+      },
+      {
+        en: "Fixed: backups that contained balance adjustments or archived payment methods could not be restored.",
+        ar: "إصلاح: تعذّرت استعادة النسخ التي تحتوي تسويات رصيد أو وسائل دفع مؤرشفة.",
+      },
+      {
+        en: "Didn't get the verification email? Ask for a new one from the sign-in or sign-up screen.",
+        ar: "لم تصلك رسالة التحقق؟ اطلب رسالة جديدة من شاشة تسجيل الدخول أو إنشاء الحساب.",
+      },
+      {
+        en: "Welcome and first-account windows fit laptop screens, and the side menu always shows your profile.",
+        ar: "نافذتا الترحيب وأول حساب تناسبان شاشات الحاسوب المحمول، والقائمة الجانبية تُظهر ملفك دائمًا.",
+      },
+      {
+        en: "Clearer confirmations, warnings and error messages, in both languages.",
+        ar: "رسائل تأكيد وتنبيه وخطأ أوضح، باللغتين.",
+      },
+    ],
+  },
   {
     version: "0.3.0",
     date: "2026-12-10",
