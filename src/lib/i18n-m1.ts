@@ -4,6 +4,12 @@ export const arM1: Record<string, string> = {
   // 0.4.0: colour themes, currencies, charts
   "Light or dark": "فاتح أو داكن",
   "Use this device's time zone": "استخدم المنطقة الزمنية لهذا الجهاز",
+  "Step 1 of 2": "الخطوة 1 من 2",
+  "Step 2 of 2": "الخطوة 2 من 2",
+  "Choose your preferences, then add your first account. You can edit your starter categories any time.":
+    "اختر تفضيلاتك، ثم أضف حسابك الأول. يمكنك تعديل التصنيفات المبدئية في أي وقت.",
+  "Add the account you use most, such as your cash wallet or bank account, with what is in it today. You can add more later.":
+    "أضف الحساب الذي تستخدمه أكثر، مثل محفظة النقد أو الحساب البنكي، بما فيه اليوم. يمكنك إضافة المزيد لاحقًا.",
   Africa: "أفريقيا",
   America: "الأمريكتان",
   Antarctica: "القارة القطبية الجنوبية",

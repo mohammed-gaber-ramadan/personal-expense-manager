@@ -1,0 +1,142 @@
+/*
+ * Layout fixes for laptop screens and dialogs.
+ * - Dialogs never scroll sideways: grid columns may shrink below their content, and long option
+ *   text (time zones, currencies) is truncated instead of widening the form.
+ * - Tall dialogs keep their primary action visible at the bottom while the form scrolls.
+ * - The desktop sidebar fits short laptop screens (for example 1280×720 or 1366×768 at 100%):
+ *   it tightens spacing, hides the decorative card when height is short, and scrolls as a last resort.
+ */
+
+/* ---------- Dialogs ---------- */
+.modal {
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+}
+.modal-wide {
+  width: 680px;
+}
+.modal .preferences-form {
+  padding: 0;
+}
+.form-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.form-grid > *,
+.entry-form > *,
+.preferences-form > * {
+  min-width: 0;
+}
+input,
+select,
+textarea {
+  min-width: 0;
+}
+.form-grid select,
+.form-grid input,
+.entry-form select,
+.entry-form input:not([type="checkbox"]):not([type="radio"]),
+.preferences-form select,
+.preferences-form input:not([type="checkbox"]):not([type="radio"]) {
+  width: 100%;
+}
+select {
+  white-space: nowrap;
+  overflow: hidden;
+}
+.onboarding-step {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin: 0 0 18px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+.onboarding-step .pill {
+  color: var(--primary);
+  background: var(--primary-soft);
+  border-color: transparent;
+  font-weight: 650;
+}
+/* Keep the main action of a long dialog form in view. */
+.modal .entry-form > .button.full:last-of-type,
+.modal .preferences-form > .button:last-child {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  box-shadow: 0 -14px 18px -6px var(--surface);
+}
+.modal .icon-picker [role="radiogroup"] {
+  grid-template-columns: repeat(auto-fill, minmax(40px, 1fr));
+}
+.modal .icon-picker button {
+  block-size: 40px;
+}
+@media (min-width: 701px) {
+  .modal-wide .look-picker {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    gap: 18px;
+  }
+}
+@media (max-width: 560px) {
+  .form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------- Desktop sidebar on short laptop screens ---------- */
+.sidebar {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+.sidebar-bottom {
+  flex-shrink: 0;
+}
+@media (min-width: 1001px) and (max-height: 940px) {
+  .sidebar {
+    padding-top: 20px;
+  }
+  .workspace-select {
+    margin-block: 16px 14px;
+  }
+  .nav-label {
+    margin-bottom: 6px;
+  }
+  .nav-item {
+    min-height: 38px;
+    padding-block: 7px;
+    margin-bottom: 2px;
+  }
+  .nav-separated {
+    margin-top: 14px;
+  }
+  .sidebar-bottom {
+    padding-top: 14px;
+  }
+  .privacy-card {
+    margin-bottom: 12px;
+    padding: 12px;
+  }
+  .profile {
+    padding-block: 12px;
+  }
+}
+@media (min-width: 1001px) and (max-height: 860px) {
+  .sidebar-bottom .privacy-card {
+    display: none;
+  }
+}
+@media (min-width: 701px) and (max-width: 1000px) and (max-height: 760px) {
+  .sidebar nav {
+    margin-top: 20px;
+  }
+  .nav-item {
+    margin-bottom: 4px;
+  }
+  .nav-separated {
+    margin-top: 16px;
+  }
+}

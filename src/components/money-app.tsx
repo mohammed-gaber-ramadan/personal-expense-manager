@@ -2740,6 +2740,7 @@ export function MoneyApp() {
                                 : "Google Drive",
           )}
           onClose={() => setModal(null)}
+          wide={["onboarding", "account", "category"].includes(modal)}
         >
           <>
             {modal === "transaction" && (
@@ -2845,6 +2846,14 @@ export function MoneyApp() {
                 </div>
               </div>
             )}
+            {modal === "account" && !target && !state.accounts.length && (
+              <p className="onboarding-step">
+                <span className="pill">{t("Step 2 of 2")}</span>
+                {t(
+                  "Add the account you use most, such as your cash wallet or bank account, with what is in it today. You can add more later.",
+                )}
+              </p>
+            )}
             {modal === "account" && (
               <AccountForm
                 key={target}
@@ -2907,9 +2916,11 @@ export function MoneyApp() {
             )}{" "}
             {modal === "onboarding" && (
               <>
-                <p className="muted">
-                  Choose your preferences, then add your first account. You can
-                  edit your starter categories any time.
+                <p className="onboarding-step">
+                  <span className="pill">{t("Step 1 of 2")}</span>
+                  {t(
+                    "Choose your preferences, then add your first account. You can edit your starter categories any time.",
+                  )}
                 </p>
                 <Preferences
                   state={state}
@@ -2989,10 +3000,13 @@ function Modal({
   title,
   children,
   onClose,
+  wide = false,
 }: {
   title: string;
   children: React.ReactNode;
   onClose: () => void;
+  /** Wider dialog for two-column forms (onboarding preferences, account and category look). */
+  wide?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -3008,7 +3022,7 @@ function Modal({
   return (
     <dialog
       ref={ref}
-      className="modal"
+      className={"modal" + (wide ? " modal-wide" : "")}
       onCancel={(e) => {
         e.preventDefault();
         onClose();

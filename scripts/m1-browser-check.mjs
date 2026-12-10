@@ -771,6 +771,47 @@ try {
     },
   );
 
+  await flow(
+    "Laptop screens at 100%: whole sidebar visible, no sideways page scroll",
+    async () => {
+      const results = [];
+      for (const [width, height] of [
+        [1280, 720],
+        [1366, 768],
+        [1296, 840],
+        [1440, 900],
+        [1536, 864],
+        [1920, 1080],
+      ]) {
+        const ctx = await browser.newContext({ viewport: { width, height } });
+        const p = await ctx.newPage();
+        await p.goto(`${base}/?demo=1&view=accounts`);
+        await p.locator("h1").first().waitFor();
+        const fit = await p.evaluate(() => {
+          const side = document.querySelector(".sidebar");
+          const profile = document
+            .querySelector(".sidebar .profile")
+            .getBoundingClientRect();
+          return {
+            profileVisible:
+              profile.bottom <= innerHeight + 1 && profile.height > 0,
+            sidebarScrolls: side.scrollHeight > side.clientHeight + 1,
+            pageSideways: document.documentElement.scrollWidth > innerWidth + 1,
+          };
+        });
+        if (width === 1280)
+          await p.screenshot({
+            path: "checks/m1/laptop-1280x720-accounts.png",
+          });
+        await ctx.close();
+        if (!fit.profileVisible || fit.sidebarScrolls || fit.pageSideways)
+          throw Error(`${width}×${height}: ${JSON.stringify(fit)}`);
+        results.push(`${width}×${height}`);
+      }
+      return "sidebar fits without scrolling at " + results.join(", ");
+    },
+  );
+
   report.flows.push({
     flow: "no page errors during flows",
     passed: !pageErrors.length,

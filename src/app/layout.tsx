@@ -3,6 +3,7 @@ import "./globals.css";
 import "./themes.css";
 import "./charts.css";
 import "./controls.css";
+import "./layout-fixes.css";
 import { APP_NAME } from "@/lib/config";
 export const metadata: Metadata = {
   title: APP_NAME + " · Your money, in focus",

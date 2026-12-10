@@ -70,8 +70,44 @@ try {
     .map(verificationMessage)
     .find(Boolean);
   if (!mail) throw Error("Resent verification email not captured");
+  // First-run dialogs at a common laptop size (1280×720 at 100%): no sideways scrolling,
+  // every field fits, and the main button is visible without scrolling the page.
+  await page.setViewportSize({ width: 1280, height: 720 });
+  const dialogFit = async (name, button) => {
+    const dialog = page.locator("dialog[open]");
+    await dialog.waitFor();
+    await page.waitForTimeout(250);
+    const fit = await dialog.evaluate((d) => {
+      const box = d.getBoundingClientRect();
+      const fields = [...d.querySelectorAll("input, select, textarea")]
+        .filter((el) => el.type !== "hidden" && el.offsetParent)
+        .map((el) => el.getBoundingClientRect());
+      return {
+        sideways: d.scrollWidth > d.clientWidth + 1,
+        clipped: fields.filter(
+          (r) => r.right > box.right + 1 || r.left < box.left - 1,
+        ).length,
+        inViewport: box.bottom <= innerHeight + 1 && box.top >= -1,
+      };
+    });
+    const action = await page
+      .locator("dialog[open]")
+      .getByRole("button", { name: button, exact: true })
+      .boundingBox();
+    const visible =
+      !!action && action.y + action.height <= 720 && action.y >= 0;
+    await page.screenshot({ path: `checks/server-${name}-1280x720.png` });
+    if (fit.sideways || fit.clipped || !fit.inViewport || !visible)
+      throw Error(
+        `${name} dialog does not fit: ${JSON.stringify({ ...fit, buttonVisible: visible })}`,
+      );
+    evidence.push({
+      flow: `${name} dialog fits 1280×720 with its main button visible`,
+      passed: true,
+    });
+  };
   await page.goto(mail.url);
-  await page.locator("dialog").waitFor();
+  await dialogFit("onboarding", "Save preferences");
   await page
     .getByRole("button", { name: "Save preferences", exact: true })
     .click();
@@ -79,6 +115,8 @@ try {
     .locator("dialog")
     .getByRole("heading", { name: "New account", exact: true })
     .waitFor();
+  await dialogFit("first-account", "Create account");
+  await page.setViewportSize({ width: 1440, height: 1000 });
   await page.locator('dialog input[name="name"]').fill("Test cash");
   await page.locator('dialog input[name="opening"]').fill("1000");
   await page
