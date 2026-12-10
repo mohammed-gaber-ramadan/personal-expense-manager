@@ -1,13 +1,10 @@
-CFG-01 DASH-01 BKP-01 FND-03: colour themes, interactive charts, 26 currencies, site icon
+CFG-01 FND-03: full time-zone list, theme-coloured drop-downs, favicon matches logo
 
-- Six colour themes (Evergreen default, Ocean, Indigo, Sunset, Graphite, Rose),
-  each light and dark, saved in the profile and applied before first paint.
-- Interactive cash-flow chart (day/week/month buckets, tooltips, keyboard, series
-  toggles, bars/area/table, drill-down) and interactive spending donut.
-- 26 reporting currencies with ISO decimals; confirmed currency change keeps
-  face values and rescales minor units exactly.
-- Favicon, SVG icon, apple-touch icon and web manifest.
-- Fix: backups with adjustments or archived payment methods now restore.
-- 30 tests; 188 browser screen checks incl. every theme light/dark; 16 flows.
+- Settings lists every IANA time zone grouped by region with UTC offsets,
+  plus "use this device's time zone".
+- All drop-downs use a slim chevron and list colours from the active theme.
+- Favicon and app icons redrawn from the header's wallet mark; the tab icon
+  follows the chosen colour theme.
+- Browser review: 188 screens and 17 flows pass; 30 tests pass.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

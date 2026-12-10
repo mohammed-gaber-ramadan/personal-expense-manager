@@ -1,0 +1,95 @@
+/*
+ * Form controls follow the active colour theme (light and dark): every drop-down uses the same
+ * theme-coloured chevron instead of the browser's own arrow, and its open list, hover and focus
+ * states use the theme's surface, text and primary colours.
+ */
+select:not([multiple]):not([size]) {
+  -webkit-appearance: none;
+  appearance: none;
+  background-color: var(--surface);
+  /* A slim chevron drawn from two diagonal strokes, coloured by the theme. */
+  background-image:
+    linear-gradient(
+      45deg,
+      transparent calc(50% - 1.2px),
+      var(--primary) calc(50% - 1.2px),
+      var(--primary) calc(50% + 1.2px),
+      transparent calc(50% + 1.2px)
+    ),
+    linear-gradient(
+      135deg,
+      transparent calc(50% - 1.2px),
+      var(--primary) calc(50% - 1.2px),
+      var(--primary) calc(50% + 1.2px),
+      transparent calc(50% + 1.2px)
+    );
+  background-position:
+    calc(100% - 21px) 54%,
+    calc(100% - 15px) 54%;
+  background-size: 6px 6px;
+  background-repeat: no-repeat;
+  padding-inline-end: 38px;
+  text-overflow: ellipsis;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+html[dir="rtl"] select:not([multiple]):not([size]) {
+  background-position:
+    15px 54%,
+    21px 54%;
+}
+select:not([multiple]):not([size]):hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--primary) 45%, var(--border));
+}
+select:not([multiple]):not([size]):focus-visible {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 22%, transparent);
+}
+select:disabled {
+  cursor: not-allowed;
+  background-color: var(--surface-2);
+}
+select option,
+select optgroup {
+  background-color: var(--surface);
+  color: var(--text);
+}
+select optgroup {
+  color: var(--muted);
+  font-weight: 650;
+}
+select option:checked {
+  background-color: var(--primary-soft);
+  color: var(--text);
+}
+/* Drop-downs that draw their own icon keep it, without a second arrow. */
+.period-select select:not([multiple]):not([size]) {
+  background-image: none;
+  background-color: transparent;
+}
+.period-select > svg {
+  color: var(--primary);
+}
+input:hover:not(:disabled):not([type="checkbox"]):not([type="radio"]):not(
+    [type="color"]
+  ),
+textarea:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--primary) 35%, var(--border));
+}
+input[type="date"]::-webkit-calendar-picker-indicator,
+input[type="month"]::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  opacity: 0.75;
+}
+:root[data-theme="dark"] input[type="date"]::-webkit-calendar-picker-indicator,
+:root[data-theme="dark"]
+  input[type="month"]::-webkit-calendar-picker-indicator {
+  filter: invert(1);
+}
+.field-hint {
+  justify-self: start;
+  margin-top: 6px;
+  font-size: 12px;
+  text-align: start;
+}

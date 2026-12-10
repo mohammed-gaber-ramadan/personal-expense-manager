@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { State, Transaction, Kind } from "@/lib/model";
 import { demoState } from "@/lib/demo";
 import {
@@ -45,6 +45,8 @@ import { MobileMenu } from "./mobile-menu";
 import { Landing } from "./landing";
 import { Appearance } from "./appearance";
 import { FlowChart, DonutChart } from "./charts";
+import { applyBrandIcon } from "@/lib/brand-icon";
+import { timeZoneGroups, zoneLabel } from "@/lib/time-zones";
 import { applyAction } from "@/lib/actions";
 import { translate } from "@/lib/i18n";
 import { encryptBackup, decryptBackup, csv } from "@/lib/backup";
@@ -201,10 +203,11 @@ export function MoneyApp() {
           : p.theme;
       document.documentElement.dataset.theme = resolved;
       setShownTheme(resolved);
+      applyBrandIcon();
     };
-    apply();
     // The colour theme comes from the saved profile, so it follows the user to any device.
     document.documentElement.dataset.palette = p.palette || "evergreen";
+    apply();
     localStorage.setItem(
       "pem-display",
       JSON.stringify({
@@ -3407,6 +3410,14 @@ function Preferences({
     }
   };
   const changing = currency !== p.currency && hasRecords;
+  const [zone, setZone] = useState(p.timezone);
+  const zoneGroups = useMemo(() => timeZoneGroups(p.timezone), [p.timezone]);
+  const [deviceZone, setDeviceZone] = useState("");
+  useEffect(() => {
+    try {
+      setDeviceZone(Intl.DateTimeFormat().resolvedOptions().timeZone || "");
+    } catch {}
+  }, []);
   return (
     <form
       className="preferences-form"
@@ -3464,25 +3475,32 @@ function Preferences({
         </label>
         <label>
           {t("Time zone")}
-          <input
+          <select
             name="timezone"
-            defaultValue={p.timezone}
+            value={zone}
+            onChange={(e) => setZone(e.target.value)}
             required
-            list="timezones"
-          />
-          <datalist id="timezones">
-            {[
-              "Africa/Cairo",
-              "Asia/Riyadh",
-              "Asia/Dubai",
-              "Europe/London",
-              "Europe/Paris",
-              "America/New_York",
-              "UTC",
-            ].map((x) => (
-              <option key={x}>{x}</option>
+          >
+            {zoneGroups.map(([region, zones]) => (
+              <optgroup key={region} label={t(region)}>
+                {zones.map((z) => (
+                  <option key={z.id} value={z.id}>
+                    {z.label}
+                  </option>
+                ))}
+              </optgroup>
             ))}
-          </datalist>
+          </select>
+          {deviceZone && deviceZone !== zone && (
+            <button
+              type="button"
+              className="text-button field-hint"
+              onClick={() => setZone(deviceZone)}
+            >
+              {t("Use this device's time zone")}:{" "}
+              <bdi>{zoneLabel(deviceZone)}</bdi>
+            </button>
+          )}
         </label>
         <label>
           {t("Start of week")}

@@ -703,6 +703,74 @@ try {
     },
   );
 
+  await flow(
+    "Settings: full time-zone list, saved choice, themed drop-down arrows, tab icon matches logo colour",
+    async () => {
+      const ctx = await browser.newContext({
+        viewport: { width: 1280, height: 900 },
+        colorScheme: "dark",
+      });
+      const p = await ctx.newPage();
+      await p.goto(`${base}/?demo=1&view=settings`);
+      const zones = await p.locator('select[name="timezone"] option').count();
+      if (zones < 300) throw Error("Only " + zones + " time zones");
+      await p.locator('select[name="timezone"]').selectOption("Asia/Kuwait");
+      await p.getByRole("button", { name: "Save preferences" }).click();
+      await p.waitForFunction(
+        () =>
+          JSON.parse(localStorage.getItem("pem-demo-v1")).preferences
+            .timezone === "Asia/Kuwait",
+      );
+      await p.getByRole("radio", { name: /^Rose/ }).click();
+      await p.waitForFunction(
+        () => document.documentElement.dataset.palette === "rose",
+      );
+      const look = await p.evaluate(() => {
+        const css = getComputedStyle(document.documentElement);
+        const probe = document.createElement("i");
+        probe.style.color = css.getPropertyValue("--primary");
+        document.body.append(probe);
+        const primary = getComputedStyle(probe).color;
+        probe.remove();
+        const selects = [...document.querySelectorAll("select")].filter(
+          (s) => !s.closest(".period-select"),
+        );
+        return {
+          primary,
+          arrows: selects.map((s) => getComputedStyle(s).backgroundImage),
+          appearance: selects.map((s) => getComputedStyle(s).appearance),
+          icon: decodeURIComponent(
+            document.querySelector("link#theme-icon")?.href || "",
+          ),
+          logo: getComputedStyle(document.querySelector(".brand-mark"))
+            .backgroundColor,
+        };
+      });
+      if (!look.arrows.every((a) => a.includes(look.primary)))
+        throw Error(
+          "Arrow not theme coloured: " + look.arrows[0] + " vs " + look.primary,
+        );
+      if (!look.appearance.every((a) => a === "none"))
+        throw Error("Native arrow still used");
+      const hex = (rgb) =>
+        "#" +
+        rgb
+          .match(/\d+/g)
+          .slice(0, 3)
+          .map((n) => Number(n).toString(16).padStart(2, "0"))
+          .join("");
+      if (!look.icon.toLowerCase().includes(hex(look.logo)))
+        throw Error("Tab icon colour differs from logo " + hex(look.logo));
+      await p.locator('select[name="timezone"]').focus();
+      await p.screenshot({
+        path: "checks/m1/settings-dropdowns-rose-dark.png",
+        clip: { x: 260, y: 200, width: 780, height: 460 },
+      });
+      await ctx.close();
+      return `${zones} zones; Asia/Kuwait saved; ${look.arrows.length} drop-downs use the theme arrow; tab icon ${hex(look.logo)} = logo`;
+    },
+  );
+
   report.flows.push({
     flow: "no page errors during flows",
     passed: !pageErrors.length,

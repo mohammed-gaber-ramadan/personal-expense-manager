@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import "./themes.css";
 import "./charts.css";
+import "./controls.css";
 import { APP_NAME } from "@/lib/config";
 export const metadata: Metadata = {
   title: APP_NAME + " · Your money, in focus",
