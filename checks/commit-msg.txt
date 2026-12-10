@@ -1,9 +1,7 @@
-FND-03 ONB-01 LED-01 CFG-01: v0.3.0 phone menu, category-first add form, guide and new home page
+REL-01: prepare v0.3.0 release notes, changelog and version
 
-- Full-height phone main menu; theme icon follows the shown theme.
-- Add form: category first, subcategory picker, five recent shortcuts, last account.
-- Starter subcategories; designed demo security section.
-- Interactive guide with version and what's new; marketing home page.
-- 140-screen browser review and 12 flows pass.
+- docs/releases/v0.3.0.md: highlights, upgrade notes, verification, known limitations.
+- CHANGELOG.md covering v0.1.0 to v0.3.0 (matches src/lib/release.ts).
+- package.json version 0.3.0; README points to the current release.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
