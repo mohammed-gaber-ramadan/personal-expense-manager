@@ -17,3 +17,8 @@ playwright-report/
 .npm-cache/
 
 shots/
+# Local scratch helpers and diagnostics (not part of the product or its checks)
+checks/commit-msg.txt
+checks/debug-check.mjs
+checks/splice-chart.mjs
+checks/m1/debug-*.png
