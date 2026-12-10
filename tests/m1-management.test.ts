@@ -277,7 +277,8 @@ test("CAT-01: restoring a child under an archived parent is refused; upgrades ad
     icon: "car",
   });
   const fuel = s.categories.find((c) => c.name === "Fuel")!;
-  applyAction(s, "archiveCategory", { id: fuel.id });
+  for (const child of s.categories.filter((c) => c.parentId === "transport"))
+    applyAction(s, "archiveCategory", { id: child.id });
   applyAction(s, "archiveCategory", { id: "transport" });
   assert.throws(
     () => applyAction(s, "archiveCategory", { id: fuel.id }),
@@ -342,7 +343,12 @@ test("LED-02: amount, method, label, uncategorized filters, sort and URL round t
     "2026-12-01",
     "2026-12-31",
   );
-  assert.ok(parent.every((t) => t.categoryId === "food"));
+  assert.ok(
+    parent.length > 0 &&
+      parent.every((t) =>
+        ["food", "groceries", "dining-out"].includes(t.categoryId!),
+      ),
+  );
   const sorted = filterLedger(
     s,
     { ...NO_FILTERS, sort: "amount-desc" },

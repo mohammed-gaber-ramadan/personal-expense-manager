@@ -28,16 +28,58 @@ export function emptyState(name = "Your workspace"): State {
       ["freelance", "Freelance", "عمل حر", "laptop", "#8c9ad6"],
       ["gifts", "Gifts", "هدايا", "gift", "#e8b467"],
       ["other", "Other income", "دخل آخر", "plus", "#8a9490"],
-    ].map((c, i) => ({
-      id: c[0],
-      name: c[1],
-      nameAr: c[2],
-      icon: c[3],
-      color: c[4],
-      type: i < 8 ? "expense" : "income",
-      parentId: null,
-      archived: false,
-    })),
+    ]
+      .map((c, i) => ({
+        id: c[0],
+        name: c[1],
+        nameAr: c[2],
+        icon: c[3],
+        color: c[4],
+        type: (i < 8 ? "expense" : "income") as "expense" | "income",
+        parentId: null as string | null,
+        archived: false,
+      }))
+      .concat(
+        // Editable starter subcategories (one level under a main category).
+        [
+          ["groceries", "Groceries", "البقالة", "shopping", "#568e7c", "food"],
+          ["dining-out", "Dining out", "المطاعم", "coffee", "#6fa592", "food"],
+          ["fuel", "Fuel", "الوقود", "fuel", "#e8b467", "transport"],
+          [
+            "rides",
+            "Rides & taxis",
+            "التنقل والتاكسي",
+            "car",
+            "#d9a65a",
+            "transport",
+          ],
+          [
+            "internet",
+            "Internet & phone",
+            "الإنترنت والهاتف",
+            "phone",
+            "#c4a576",
+            "utilities",
+          ],
+          [
+            "electricity",
+            "Electricity",
+            "الكهرباء",
+            "zap",
+            "#b8995f",
+            "utilities",
+          ],
+        ].map((c) => ({
+          id: c[0],
+          name: c[1],
+          nameAr: c[2],
+          icon: c[3],
+          color: c[4],
+          type: "expense" as const,
+          parentId: c[5],
+          archived: false,
+        })),
+      ),
     transactions: [],
     rules: [],
     occurrences: [],
@@ -119,11 +161,11 @@ export function demoState(): State {
   add("income", 32000, "2026-12-01", "bank", "Monthly salary", "salary");
   add("income", 6000, "2026-12-04", "bank", "Website project", "freelance");
   add("expense", 6500, "2026-12-01", "bank", "December rent", "housing");
-  add("expense", 1250, "2026-12-02", "bank", "Weekly groceries", "food");
+  add("expense", 1250, "2026-12-02", "bank", "Weekly groceries", "groceries");
   add("expense", 890, "2026-12-03", "card", "Winter essentials", "shopping");
-  add("expense", 450, "2026-12-04", "bank", "Internet & phone", "utilities");
-  add("expense", 680, "2026-12-05", "bank", "Family dinner", "food");
-  add("expense", 350, "2026-12-06", "cash", "Fuel & parking", "transport");
+  add("expense", 450, "2026-12-04", "bank", "Internet & phone", "internet");
+  add("expense", 680, "2026-12-05", "bank", "Family dinner", "dining-out");
+  add("expense", 350, "2026-12-06", "cash", "Fuel & parking", "fuel");
   add(
     "expense",
     299,
@@ -136,7 +178,7 @@ export function demoState(): State {
   add("expense", 420, "2026-12-07", "bank", "Pharmacy", "health");
   add("expense", 865, "2026-12-08", "bank", "Fresh market", "food");
   add("expense", 185, "2026-12-09", "bank", "Lunch at work", "food");
-  add("expense", 86, "2026-12-09", "cash", "Ride home", "transport");
+  add("expense", 86, "2026-12-09", "cash", "Ride home", "rides");
   add(
     "expense",
     12000,

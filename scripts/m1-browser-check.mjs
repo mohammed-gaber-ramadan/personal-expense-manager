@@ -265,6 +265,137 @@ try {
   );
 
   await flow(
+    "0.3.0 add form: category first, five recent shortcuts, subcategory saved",
+    async () => {
+      await page.goto(`${base}/?demo=1&view=transactions`);
+      await page.locator(".add-main").click();
+      const order = await page.evaluate(() => {
+        const form = document.querySelector("dialog form");
+        const cat = form.querySelector('select[name="category"]');
+        const acc = form.querySelector('select[name="account"]');
+        return !!(
+          cat.compareDocumentPosition(acc) & Node.DOCUMENT_POSITION_FOLLOWING
+        );
+      });
+      if (!order) throw Error("Category is not before account");
+      const shortcuts = await page
+        .locator(".category-field .category-shortcuts button")
+        .count();
+      if (shortcuts !== 5)
+        throw Error("Expected 5 recent shortcuts, saw " + shortcuts);
+      await page.locator('input[name="amount"]').fill("12.00");
+      await page.locator('select[name="category"]').selectOption("food");
+      await page
+        .locator('select[name="subcategory"]')
+        .selectOption("groceries");
+      await page.locator('input[name="payee"]').fill("Subcategory check");
+      await page
+        .getByRole("button", { name: "Save transaction", exact: true })
+        .click();
+      await page.locator("dialog").waitFor({ state: "detached" });
+      const saved = await page.evaluate(() =>
+        JSON.parse(localStorage.getItem("pem-demo-v1")).transactions.find(
+          (t) => t.payee === "Subcategory check",
+        ),
+      );
+      if (saved?.categoryId !== "groceries")
+        throw Error("Saved category " + saved?.categoryId);
+      await page.locator(".add-main").click();
+      const first = await page
+        .locator(".category-field .category-shortcuts button")
+        .first()
+        .innerText();
+      await page.keyboard.press("Escape");
+      if (!/Groceries/.test(first))
+        throw Error("Most recent shortcut is " + first);
+      return "category before account; 5 shortcuts; Food › Groceries saved and now first shortcut";
+    },
+  );
+
+  await flow(
+    "Theme button icon always matches the shown theme (incl. follow system)",
+    async () => {
+      const ctx = await browser.newContext({
+        viewport: { width: 1024, height: 800 },
+        colorScheme: "light",
+      });
+      const p = await ctx.newPage();
+      await p.goto(`${base}/?demo=1`);
+      await p.locator(".summary-card").first().waitFor();
+      const state = () =>
+        p.evaluate(() => ({
+          theme: document.documentElement.dataset.theme,
+          pressed: document
+            .querySelector(".topbar .theme-toggle")
+            .getAttribute("aria-pressed"),
+        }));
+      const results = [];
+      for (let i = 0; i < 3; i++) {
+        const s = await state();
+        if ((s.theme === "dark") !== (s.pressed === "true"))
+          throw Error("Mismatch " + JSON.stringify(s));
+        results.push(s.theme);
+        await p.locator(".topbar .theme-toggle").click();
+        await p.waitForTimeout(150);
+      }
+      // Follow system: switch the device scheme and the icon must follow.
+      await p.evaluate(() => {
+        const s = JSON.parse(localStorage.getItem("pem-demo-v1"));
+        s.preferences.theme = "system";
+        localStorage.setItem("pem-demo-v1", JSON.stringify(s));
+      });
+      await p.reload();
+      await p.locator(".summary-card").first().waitFor();
+      await p.emulateMedia({ colorScheme: "dark" });
+      await p.waitForTimeout(150);
+      const sys = await state();
+      if (sys.theme !== "dark" || sys.pressed !== "true")
+        throw Error("System dark not followed " + JSON.stringify(sys));
+      await ctx.close();
+      return "toggled " + results.join(" → ") + "; system dark followed";
+    },
+  );
+
+  await flow(
+    "Phone main menu is a full-height sheet with every section",
+    async () => {
+      const ctx = await browser.newContext({
+        viewport: { width: 390, height: 844 },
+      });
+      const p = await ctx.newPage();
+      await p.goto(`${base}/?demo=1`);
+      await p.locator(".summary-card").first().waitFor();
+      await p.locator(".bottom-nav button", { hasText: "More" }).click();
+      const sheet = p.locator("dialog.mobile-menu");
+      await sheet.waitFor();
+      const box = await sheet.boundingBox();
+      if (!box || box.height < 800)
+        throw Error("Menu not full height: " + JSON.stringify(box));
+      const items = await sheet.locator(".mobile-menu-group button").count();
+      if (items < 9) throw Error("Only " + items + " items");
+      await p.waitForTimeout(500);
+      await p.screenshot({ path: "checks/m1/flow-phone-menu.png" });
+      const a11y = await new AxeBuilder({ page: p })
+        .include("dialog.mobile-menu")
+        .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+        .analyze();
+      if (a11y.violations.length)
+        throw Error("axe: " + a11y.violations.map((v) => v.id).join(","));
+      await sheet.getByRole("button", { name: /Categories/ }).click();
+      await p
+        .getByRole("heading", { name: "Categories.", exact: true })
+        .waitFor();
+      if (await sheet.isVisible()) throw Error("Menu stayed open");
+      await p.locator(".menu-button").click();
+      await sheet.waitFor();
+      await p.keyboard.press("Escape");
+      await sheet.waitFor({ state: "hidden" });
+      await ctx.close();
+      return `${items} items, height ${Math.round(box.height)}px, navigates and closes with Escape`;
+    },
+  );
+
+  await flow(
     "RTL Arabic: accounts screen uses rtl and Arabic labels",
     async () => {
       await page.goto(`${base}/?demo=1&view=accounts`);
@@ -280,6 +411,103 @@ try {
       return "dir=rtl, Arabic action labels present";
     },
   );
+  // Public pages: home and guide, every width × language × theme.
+  for (const route of ["welcome", "guide"])
+    for (const width of widths)
+      for (const language of ["en", "ar"])
+        for (const theme of ["light", "dark"]) {
+          const ctx = await browser.newContext({
+            viewport: { width, height: 900 },
+            colorScheme: theme,
+          });
+          await ctx.addInitScript(
+            (l) =>
+              localStorage.setItem(
+                "pem-display",
+                JSON.stringify({ language: l, theme: "system" }),
+              ),
+            language,
+          );
+          const p = await ctx.newPage();
+          const errors = [];
+          p.on("pageerror", (e) => errors.push(e.message));
+          await p.goto(`${base}/${route}/`);
+          await p.locator("h1").first().waitFor();
+          await p.waitForTimeout(150);
+          await p.screenshot({
+            path: `checks/m1/${route}-${width}-${language}-${theme}.png`,
+            fullPage: true,
+          });
+          const facts = await p.evaluate(() => ({
+            overflow: document.documentElement.scrollWidth > innerWidth + 1,
+            dir: document.documentElement.dir,
+            theme: document.documentElement.dataset.theme,
+          }));
+          const a11y = await new AxeBuilder({ page: p })
+            .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+            .analyze();
+          report.screens.push({
+            view: route,
+            width,
+            language,
+            theme,
+            ...facts,
+            errors,
+            violations: a11y.violations.map((v) => ({
+              id: v.id,
+              impact: v.impact,
+              targets: v.nodes.slice(0, 3).map((n) => n.target.join(" ")),
+            })),
+          });
+          await ctx.close();
+        }
+
+  await flow(
+    "Home page: interactive preview, feature tabs, demo/sign-up/sign-in kept",
+    async () => {
+      const ctx = await browser.newContext({
+        viewport: { width: 1440, height: 900 },
+      });
+      const p = await ctx.newPage();
+      await p.goto(`${base}/welcome/`);
+      const before = await p.locator(".device-cards strong").nth(1).innerText();
+      await p.locator(".device-quick button").first().click();
+      await p.locator(".device-quick button").nth(1).click();
+      const after = await p.locator(".device-cards strong").nth(1).innerText();
+      if (before === after) throw Error("Preview total did not change");
+      await p.getByRole("tab", { name: /Plan/ }).click();
+      await p.getByRole("heading", { name: /Know what is coming/ }).waitFor();
+      for (const href of ["/?demo=1", "/signup/", "/signin/"])
+        if (!(await p.locator(`a[href="${href}"]`).count()))
+          throw Error("Missing link " + href);
+      await ctx.close();
+      return `expenses ${before} → ${after}; Plan tab shown; demo, sign-up and sign-in links present`;
+    },
+  );
+
+  await flow(
+    "Guide: chapters, progress saved, what's new history",
+    async () => {
+      const ctx = await browser.newContext({
+        viewport: { width: 390, height: 844 },
+      });
+      const p = await ctx.newPage();
+      await p.goto(`${base}/guide/`);
+      await p.getByRole("button", { name: /Add a record in seconds/ }).click();
+      await p
+        .getByRole("heading", { name: "Add a record in seconds" })
+        .waitFor();
+      await p.getByRole("button", { name: "Mark as done" }).click();
+      await p.reload();
+      const progress = await p.locator(".guide-progress small").innerText();
+      if (!progress.startsWith("1 / 9")) throw Error("Progress " + progress);
+      const releases = await p.locator(".release-list > li").count();
+      if (releases < 3) throw Error("Releases " + releases);
+      await ctx.close();
+      return `progress "${progress}", ${releases} releases listed`;
+    },
+  );
+
   report.flows.push({
     flow: "no page errors during flows",
     passed: !pageErrors.length,

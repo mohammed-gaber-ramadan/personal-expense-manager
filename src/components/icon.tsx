@@ -75,6 +75,11 @@ import {
   Hourglass,
   ListFilter,
   Undo2,
+  BookOpen,
+  Sparkles,
+  History,
+  Lightbulb,
+  CirclePlay,
 } from "lucide-react";
 const icons = {
   overview: LayoutDashboard,
@@ -157,6 +162,11 @@ const icons = {
   pending: Hourglass,
   filter: ListFilter,
   undo: Undo2,
+  book: BookOpen,
+  sparkles: Sparkles,
+  history: History,
+  tip: Lightbulb,
+  demo: CirclePlay,
 };
 export const PICKER_ICONS = [
   "wallet",

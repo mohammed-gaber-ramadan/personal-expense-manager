@@ -8,4 +8,4 @@ The thin AppDatabase subclass adds immediate transaction and pragma helpers, plu
 
 ## Desktop preview shell (2026-12-09)
 
-Electron is a **development-only** dependency used as the preview shell Craft Anything starts for its screenshot and self-test checks (`electron/main.cjs`, package.json `main`). It serves the static synthetic demo from `out/` on 127.0.0.1 with context isolation and no Node in the page, and supports `--screenshot <png>` and `--self-test <json>`. It never touches real accounts, SQLite or secrets; the product remains the Next.js server deployment. `npm run preview:desktop` opens it by hand. The earlier `main.py` adapter stays for non-Windows use.
+Craft Anything serves the browser preview from `out/`. The optional `npm run preview:desktop` command opens that same synthetic demo with Electron and supports `--screenshot <png>` and `--self-test <json>`. It uses context isolation and disables Node in the page. The `main.py` adapter also serves the synthetic demo. Real accounts and data use the Next.js server and SQLite.

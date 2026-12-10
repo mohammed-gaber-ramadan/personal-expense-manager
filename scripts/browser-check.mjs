@@ -67,7 +67,7 @@ try {
         )
           await page
             .getByRole("button", {
-              name: language === "ar" ? "المظهر" : "Theme",
+              name: language === "ar" ? "المظهر الداكن" : "Dark theme",
               exact: true,
             })
             .click();

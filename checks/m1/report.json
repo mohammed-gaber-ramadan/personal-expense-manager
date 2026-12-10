@@ -999,6 +999,406 @@
       "dir": "rtl",
       "errors": [],
       "violations": []
+    },
+    {
+      "view": "welcome",
+      "width": 320,
+      "language": "en",
+      "theme": "light",
+      "overflow": false,
+      "dir": "ltr",
+      "errors": [],
+      "violations": []
+    },
+    {
+      "view": "welcome",
+      "width": 320,
+      "language": "en",
+      "theme": "dark",
+      "overflow": false,
+      "dir": "ltr",
+      "errors": [],
+      "violations": []
+    },
+    {
+      "view": "welcome",
+      "width": 320,
+      "language": "ar",
+      "theme": "light",
+      "overflow": false,
+      "dir": "rtl",
+      "errors": [],
+      "violations": []
+    },
+    {
+      "view": "welcome",
+      "width": 320,
+      "language": "ar",
+      "theme": "dark",
+      "overflow": false,
+      "dir": "rtl",
+      "errors": [],
+      "violations": []
+    },
+    {
+      "view": "welcome",
+      "width": 390,
+      "language": "en",
+      "theme": "light",
+      "overflow": false,
+      "dir": "ltr",
+      "errors": [],
+      "violations": []
+    },
+    {
+      "view": "welcome",
+      "width": 390,
+      "language": "en",
+      "theme": "dark",
+      "overflow": false,
+      "dir": "ltr",
+      "errors": [],
+      "violations": []
+    },
+    {
+      "view": "welcome",
+      "width": 390,
+      "language": "ar",
+      "theme": "light",
+      "overflow": false,
+      "dir": "rtl",
+      "errors": [],
+      "violations": []
+    },
+    {
+      "view": "welcome",
+      "width": 390,
+      "language": "ar",
+      "theme": "dark",
+      "overflow": false,
+      "dir": "rtl",
+      "errors": [],
+      "violations": []
+    },
+    {
+      "view": "welcome",
+      "width": 768,
+      "language": "en",
+      "theme": "light",
+      "overflow": false,
+      "dir": "ltr",
+      "errors": [],
+      "violations": []
+    },
+    {
+      "view": "welcome",
+      "width": 768,
+      "language": "en",
+      "theme": "dark",
+      "overflow": false,
+      "dir": "ltr",
+      "errors": [],
+      "violations": []
+    },
+    {
+      "view": "welcome",
+      "width": 768,
+      "language": "ar",
+      "theme": "light",
+      "overflow": false,
+      "dir": "rtl",
+      "errors": [],
+      "violations": []
+    },
+    {
+      "view": "welcome",
+      "width": 768,
+      "language": "ar",
+      "theme": "dark",
+      "overflow": false,
+      "dir": "rtl",
+      "errors": [],
+      "violations": []
+    },
+    {
+      "view": "welcome",
+      "width": 1024,
+      "language": "en",
+      "theme": "light",
+      "overflow": false,
+      "dir": "ltr",
+      "errors": [],
+      "violations": []
+    },
+    {
+      "view": "welcome",
+      "width": 1024,
+      "language": "en",
+      "theme": "dark",
+      "overflow": false,
+      "dir": "ltr",
+      "errors": [],
+      "violations": []
+    },
+    {
+      "view": "welcome",
+      "width": 1024,
+      "language": "ar",
+      "theme": "light",
+      "overflow": false,
+      "dir": "rtl",
+      "errors": [],
+      "violations": []
+    },
+    {
+      "view": "welcome",
+      "width": 1024,
+      "language": "ar",
+      "theme": "dark",
+      "overflow": false,
+      "dir": "rtl",
+      "errors": [],
+      "violations": []
+    },
+    {
+      "view": "welcome",
+      "width": 1440,
+      "language": "en",
+      "theme": "light",
+      "overflow": false,
+      "dir": "ltr",
+      "errors": [],
+      "violations": []
+    },
+    {
+      "view": "welcome",
+      "width": 1440,
+      "language": "en",
+      "theme": "dark",
+      "overflow": false,
+      "dir": "ltr",
+      "errors": [],
+      "violations": []
+    },
+    {
+      "view": "welcome",
+      "width": 1440,
+      "language": "ar",
+      "theme": "light",
+      "overflow": false,
+      "dir": "rtl",
+      "errors": [],
+      "violations": []
+    },
+    {
+      "view": "welcome",
+      "width": 1440,
+      "language": "ar",
+      "theme": "dark",
+      "overflow": false,
+      "dir": "rtl",
+      "errors": [],
+      "violations": []
+    },
+    {
+      "view": "guide",
+      "width": 320,
+      "language": "en",
+      "theme": "light",
+      "overflow": false,
+      "dir": "ltr",
+      "errors": [],
+      "violations": []
+    },
+    {
+      "view": "guide",
+      "width": 320,
+      "language": "en",
+      "theme": "dark",
+      "overflow": false,
+      "dir": "ltr",
+      "errors": [],
+      "violations": []
+    },
+    {
+      "view": "guide",
+      "width": 320,
+      "language": "ar",
+      "theme": "light",
+      "overflow": false,
+      "dir": "rtl",
+      "errors": [],
+      "violations": []
+    },
+    {
+      "view": "guide",
+      "width": 320,
+      "language": "ar",
+      "theme": "dark",
+      "overflow": false,
+      "dir": "rtl",
+      "errors": [],
+      "violations": []
+    },
+    {
+      "view": "guide",
+      "width": 390,
+      "language": "en",
+      "theme": "light",
+      "overflow": false,
+      "dir": "ltr",
+      "errors": [],
+      "violations": []
+    },
+    {
+      "view": "guide",
+      "width": 390,
+      "language": "en",
+      "theme": "dark",
+      "overflow": false,
+      "dir": "ltr",
+      "errors": [],
+      "violations": []
+    },
+    {
+      "view": "guide",
+      "width": 390,
+      "language": "ar",
+      "theme": "light",
+      "overflow": false,
+      "dir": "rtl",
+      "errors": [],
+      "violations": []
+    },
+    {
+      "view": "guide",
+      "width": 390,
+      "language": "ar",
+      "theme": "dark",
+      "overflow": false,
+      "dir": "rtl",
+      "errors": [],
+      "violations": []
+    },
+    {
+      "view": "guide",
+      "width": 768,
+      "language": "en",
+      "theme": "light",
+      "overflow": false,
+      "dir": "ltr",
+      "errors": [],
+      "violations": []
+    },
+    {
+      "view": "guide",
+      "width": 768,
+      "language": "en",
+      "theme": "dark",
+      "overflow": false,
+      "dir": "ltr",
+      "errors": [],
+      "violations": []
+    },
+    {
+      "view": "guide",
+      "width": 768,
+      "language": "ar",
+      "theme": "light",
+      "overflow": false,
+      "dir": "rtl",
+      "errors": [],
+      "violations": []
+    },
+    {
+      "view": "guide",
+      "width": 768,
+      "language": "ar",
+      "theme": "dark",
+      "overflow": false,
+      "dir": "rtl",
+      "errors": [],
+      "violations": []
+    },
+    {
+      "view": "guide",
+      "width": 1024,
+      "language": "en",
+      "theme": "light",
+      "overflow": false,
+      "dir": "ltr",
+      "errors": [],
+      "violations": []
+    },
+    {
+      "view": "guide",
+      "width": 1024,
+      "language": "en",
+      "theme": "dark",
+      "overflow": false,
+      "dir": "ltr",
+      "errors": [],
+      "violations": []
+    },
+    {
+      "view": "guide",
+      "width": 1024,
+      "language": "ar",
+      "theme": "light",
+      "overflow": false,
+      "dir": "rtl",
+      "errors": [],
+      "violations": []
+    },
+    {
+      "view": "guide",
+      "width": 1024,
+      "language": "ar",
+      "theme": "dark",
+      "overflow": false,
+      "dir": "rtl",
+      "errors": [],
+      "violations": []
+    },
+    {
+      "view": "guide",
+      "width": 1440,
+      "language": "en",
+      "theme": "light",
+      "overflow": false,
+      "dir": "ltr",
+      "errors": [],
+      "violations": []
+    },
+    {
+      "view": "guide",
+      "width": 1440,
+      "language": "en",
+      "theme": "dark",
+      "overflow": false,
+      "dir": "ltr",
+      "errors": [],
+      "violations": []
+    },
+    {
+      "view": "guide",
+      "width": 1440,
+      "language": "ar",
+      "theme": "light",
+      "overflow": false,
+      "dir": "rtl",
+      "errors": [],
+      "violations": []
+    },
+    {
+      "view": "guide",
+      "width": 1440,
+      "language": "ar",
+      "theme": "dark",
+      "overflow": false,
+      "dir": "rtl",
+      "errors": [],
+      "violations": []
     }
   ],
   "flows": [
@@ -1028,9 +1428,34 @@
       "detail": "Morning coffee trashed and restored via Undo"
     },
     {
+      "flow": "0.3.0 add form: category first, five recent shortcuts, subcategory saved",
+      "passed": true,
+      "detail": "category before account; 5 shortcuts; Food › Groceries saved and now first shortcut"
+    },
+    {
+      "flow": "Theme button icon always matches the shown theme (incl. follow system)",
+      "passed": true,
+      "detail": "toggled light → dark → light; system dark followed"
+    },
+    {
+      "flow": "Phone main menu is a full-height sheet with every section",
+      "passed": true,
+      "detail": "9 items, height 844px, navigates and closes with Escape"
+    },
+    {
       "flow": "RTL Arabic: accounts screen uses rtl and Arabic labels",
       "passed": true,
       "detail": "dir=rtl, Arabic action labels present"
+    },
+    {
+      "flow": "Home page: interactive preview, feature tabs, demo/sign-up/sign-in kept",
+      "passed": true,
+      "detail": "expenses EGP 9,640 → EGP 10,005; Plan tab shown; demo, sign-up and sign-in links present"
+    },
+    {
+      "flow": "Guide: chapters, progress saved, what's new history",
+      "passed": true,
+      "detail": "progress \"1 / 9 chapters done\", 3 releases listed"
     },
     {
       "flow": "no page errors during flows",

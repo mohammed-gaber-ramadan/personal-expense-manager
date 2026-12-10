@@ -1,6 +1,47 @@
 /** Arabic strings added with the M1 management screens (accounts, categories, filters, overview, security). */
 export const arM1: Record<string, string> = {
   "Google Drive": "Google Drive",
+  // 0.3.0: phone menu, theme button, settings preview, add form
+  "Guide & what's new": "الدليل والجديد",
+  "Learn the app step by step": "تعلّم التطبيق خطوة بخطوة",
+  "Open main menu": "فتح القائمة الرئيسية",
+  "Main menu": "القائمة الرئيسية",
+  "Close menu": "إغلاق القائمة",
+  "Main navigation": "التنقل الرئيسي",
+  "Dark theme": "المظهر الداكن",
+  "Light theme": "المظهر الفاتح",
+  "Switch to light theme": "التبديل إلى المظهر الفاتح",
+  "Switch to dark theme": "التبديل إلى المظهر الداكن",
+  "Totals, trends and balances": "الإجماليات والاتجاهات والأرصدة",
+  "Every record, searchable": "كل السجلات قابلة للبحث",
+  "Bills, recurring and budgets": "الفواتير والمتكرر والميزانيات",
+  "Cash, bank, cards and wallets": "النقد والبنوك والبطاقات والمحافظ",
+  "Expense and income trees": "شجرتا المصروفات والدخل",
+  "Breakdowns and exports": "التفاصيل والتصدير",
+  "Encrypted copies and restore": "نسخ مشفرة واستعادة",
+  "Profile, language and security": "الملف واللغة والأمان",
+  "Account security": "أمان الحساب",
+  "These controls protect a real, signed-in workspace. The demo has no account, so they are switched off here.":
+    "تحمي هذه الإعدادات مساحة حقيقية مسجّل دخولها. العرض التجريبي بلا حساب، لذا هي متوقفة هنا.",
+  "Change it any time; other devices are signed out.":
+    "غيّرها متى شئت؛ ويُسجَّل الخروج من الأجهزة الأخرى.",
+  "See where you are signed in and sign out remotely.":
+    "اعرف أين سجّلت الدخول وسجّل الخروج عن بُعد.",
+  "Use email and password, Google, or both.":
+    "استخدم البريد وكلمة المرور أو Google أو كليهما.",
+  "Remove everything from the server in one step.":
+    "احذف كل شيء من الخادم بخطوة واحدة.",
+  "This is isolated synthetic data stored in this browser. Sign in to use your own persistent workspace.":
+    "هذه بيانات وهمية معزولة محفوظة في هذا المتصفح. سجّل الدخول لاستخدام مساحتك الدائمة.",
+  "Your workspace is scoped to your account. Reauthentication is required for backups and replacement.":
+    "مساحتك مرتبطة بحسابك فقط. يلزم إعادة تسجيل الدخول للنسخ الاحتياطي والاستبدال.",
+  "Create your free workspace": "أنشئ مساحتك المجانية",
+  "Back to home": "العودة للرئيسية",
+  "Recently used": "المستخدمة مؤخرًا",
+  "Main category": "التصنيف الرئيسي",
+  Subcategory: "التصنيف الفرعي",
+  "None (use main category)": "بدون (استخدم التصنيف الرئيسي)",
+  "No subcategories": "لا توجد تصنيفات فرعية",
   "No payment method": "بدون وسيلة دفع",
   Unknown: "غير معروف",
   "No prior data": "لا توجد بيانات سابقة",

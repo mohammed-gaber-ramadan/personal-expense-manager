@@ -38,4 +38,12 @@ Passed locally (Windows x64, Node v24.20.0, Edge via Playwright; synthetic data 
 
 Found and fixed during review: green "better than last period" text failed contrast (now uses the primary token, white on the net-flow card); Accounts header buttons overflowed at 320 px (now wrap); new security section lacked card padding.
 
-Still not verified: Google sign-in, linking and denied consent (no OAuth credentials); real SMTP delivery; Drive; real phones and Safari; screen-reader pass; 10,000-record browser benchmark; Craft Anything's native-app screenshot stage (this is a website; known checker limit).
+Still not verified: Google sign-in, linking and denied consent (no OAuth credentials); real SMTP delivery; Drive; real phones and Safari; screen-reader pass; 10,000-record browser benchmark. (The Craft Anything screenshot stage was later resolved with the Electron preview shell; see DECISIONS.md.)
+
+# Session 3 — December 10, 2026 (v0.3.0: phone menu, add form, guide, home page)
+
+Owner requests delivered: full-height phone main menu (replaces the small "More" pop-up); designed security section in demo Settings; theme button icon tied to the theme actually shown (also when following the device); add form asks for the category first, with main category + subcategory pickers and the five most recently used categories as shortcuts, and remembers the last account; editable starter subcategories; interactive guide at /guide/ (9 chapters with progress, benefits, questions, version 0.3.0 and what's new); new marketing home page at /welcome/ and for signed-out visitors, keeping demo, sign-up and sign-in.
+
+Passed locally: typecheck, format, 24 tests, check:i18n (232 keys), browser-check.mjs (20), m1-browser-check.mjs (140 screens incl. home and guide at 5 widths in en/ar light/dark with no overflow, page errors or axe WCAG 2.2 AA violations; 12 flows), server-browser-check.mjs, Craft Anything rebuild_check.
+
+Not verified: real phones/Safari, screen-reader pass, Google/SMTP/Drive providers.

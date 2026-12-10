@@ -38,6 +38,8 @@ import {
   ReassignForm,
 } from "./manage-forms";
 import { SecuritySettings } from "./security-settings";
+import { MobileMenu } from "./mobile-menu";
+import { Landing } from "./landing";
 import { applyAction } from "@/lib/actions";
 import { translate } from "@/lib/i18n";
 import { encryptBackup, decryptBackup, csv } from "@/lib/backup";
@@ -63,6 +65,16 @@ const nav: View[] = [
   "settings",
 ];
 const title = (v: string) => v.charAt(0).toUpperCase() + v.slice(1);
+const MENU_HINTS: Record<View, string> = {
+  overview: "Totals, trends and balances",
+  transactions: "Every record, searchable",
+  plan: "Bills, recurring and budgets",
+  accounts: "Cash, bank, cards and wallets",
+  categories: "Expense and income trees",
+  reports: "Breakdowns and exports",
+  backups: "Encrypted copies and restore",
+  settings: "Profile, language and security",
+};
 function download(text: string, name: string, type = "application/json") {
   const url = URL.createObjectURL(new Blob([text], { type }));
   const a = document.createElement("a");
@@ -91,6 +103,7 @@ export function MoneyApp() {
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
     [more, setMore] = useState(false),
+    [shownTheme, setShownTheme] = useState<"light" | "dark">("light"),
     [offline, setOffline] = useState(false),
     [limit, setLimit] = useState(20),
     [preview, setPreview] = useState<{
@@ -172,13 +185,18 @@ export function MoneyApp() {
     const p = state.preferences;
     document.documentElement.lang = p.language;
     document.documentElement.dir = p.language === "ar" ? "rtl" : "ltr";
-    const apply = () =>
-      (document.documentElement.dataset.theme =
+    // The sun/moon icon follows this resolved value, so it always matches what is on screen,
+    // including when "Follow system" flips with the device.
+    const apply = () => {
+      const resolved =
         p.theme === "system"
           ? matchMedia("(prefers-color-scheme: dark)").matches
             ? "dark"
             : "light"
-          : p.theme);
+          : p.theme;
+      document.documentElement.dataset.theme = resolved;
+      setShownTheme(resolved);
+    };
     apply();
     localStorage.setItem(
       "pem-display",
@@ -329,74 +347,7 @@ export function MoneyApp() {
         <p>Getting your workspace ready…</p>
       </div>
     );
-  if (mode === "guest" || !state)
-    return (
-      <main className="welcome">
-        <div className="welcome-nav">
-          <a href="/welcome/" className="brand">
-            <span className="brand-mark">
-              <Icon name="brand" />
-            </span>
-            {APP_NAME}
-          </a>
-          <a className="button" href="/signin/">
-            Sign in <Icon name="arrow" size={16} />
-          </a>
-        </div>
-        <section className="welcome-hero">
-          <span className="eyebrow">A LITTLE CLARITY GOES A LONG WAY</span>
-          <h1>
-            Your money.
-            <br />A calmer perspective.
-          </h1>
-          <p>
-            Make sense of everyday spending, plan for what’s next, and give your
-            money a place to call home.
-          </p>
-          <div className="hero-actions">
-            <a href="/signup/" className="button primary">
-              Create your free workspace <Icon name="arrow" size={17} />
-            </a>
-            <button className="button" onClick={startDemo}>
-              Explore the demo
-            </button>
-          </div>
-          {error && (
-            <p role="alert">
-              {error} <button onClick={() => location.reload()}>Retry</button>
-            </p>
-          )}
-          <small>
-            English & العربية · Light & dark · Your data, always yours
-          </small>
-        </section>
-        <div className="welcome-features">
-          {[
-            [
-              "wallet",
-              "Everyday, effortless",
-              "Capture a purchase while it’s still fresh.",
-            ],
-            [
-              "plan",
-              "A little further ahead",
-              "Make space for bills, budgets, and your goals.",
-            ],
-            [
-              "shield",
-              "A safer money story",
-              "Take an encrypted copy wherever life takes you.",
-            ],
-          ].map(([icon, name, sub]) => (
-            <article className="panel" key={name}>
-              <Icon name={icon} />
-              <h3>{name}</h3>
-              <p>{sub}</p>
-            </article>
-          ))}
-        </div>
-      </main>
-    );
+  if (mode === "guest" || !state) return <Landing error={error} />;
   const p = state.preferences;
   const current = today(p.timezone);
   let from = month + "-01",
@@ -739,6 +690,15 @@ export function MoneyApp() {
               )}
             </button>
           ))}
+          <a
+            className="nav-item nav-separated"
+            href="/guide/"
+            aria-label={t("Guide & what's new")}
+            title={t("Guide & what's new")}
+          >
+            <Icon name="book" />
+            <span>{t("Guide & what's new")}</span>
+          </a>
         </nav>
         <div className="sidebar-bottom">
           <div className="privacy-card">
@@ -773,6 +733,15 @@ export function MoneyApp() {
       </aside>
       <div className="workspace-main">
         <header className="topbar">
+          <button
+            className="icon-button menu-button"
+            aria-label={t("Open main menu")}
+            aria-haspopup="dialog"
+            aria-expanded={more}
+            onClick={() => setMore(true)}
+          >
+            <Icon name="menu" size={21} />
+          </button>
           <div className="breadcrumb">
             <span>{t("Personal workspace")}</span>
             <Icon name="right" size={13} />
@@ -800,30 +769,23 @@ export function MoneyApp() {
               {lang === "en" ? "ع" : "EN"}
             </button>
             <button
-              className="icon-button"
+              className="icon-button theme-toggle"
               onClick={() =>
                 act(
                   "preferences",
-                  {
-                    ...p,
-                    theme:
-                      document.documentElement.dataset.theme === "dark"
-                        ? "light"
-                        : "dark",
-                  },
+                  { ...p, theme: shownTheme === "dark" ? "light" : "dark" },
                   false,
                 )
               }
-              aria-label={t("Theme")}
+              aria-label={t("Dark theme")}
+              aria-pressed={shownTheme === "dark"}
+              title={t(
+                shownTheme === "dark"
+                  ? "Switch to light theme"
+                  : "Switch to dark theme",
+              )}
             >
-              <Icon
-                name={
-                  document.documentElement.dataset.theme === "dark"
-                    ? "sun"
-                    : "moon"
-                }
-                size={19}
-              />
+              <Icon name={shownTheme === "dark" ? "sun" : "moon"} size={19} />
             </button>
             <span className="top-divider" />
             <button
@@ -2590,9 +2552,11 @@ export function MoneyApp() {
               <div className="settings-security">
                 <h3>{t("Security & portability")}</h3>
                 <p className="muted">
-                  {mode === "demo"
-                    ? "This is isolated synthetic data stored in this browser. Sign in to use your own persistent workspace."
-                    : "Your workspace is scoped to your account. Reauthentication is required for backups and replacement."}
+                  {t(
+                    mode === "demo"
+                      ? "This is isolated synthetic data stored in this browser. Sign in to use your own persistent workspace."
+                      : "Your workspace is scoped to your account. Reauthentication is required for backups and replacement.",
+                  )}
                 </p>
                 <div className="card-actions">
                   <button className="button" onClick={() => go("backups")}>
@@ -2624,11 +2588,61 @@ export function MoneyApp() {
               {mode === "server" ? (
                 <SecuritySettings t={t} lang={lang} google={google} />
               ) : (
-                <p className="muted">
-                  {t(
-                    "Password, devices, sign-in methods and account deletion are available after you sign in.",
-                  )}
-                </p>
+                <div className="security-preview">
+                  <div className="security-preview-head">
+                    <span className="privacy-icon">
+                      <Icon name="lock" size={20} />
+                    </span>
+                    <div>
+                      <h3>{t("Account security")}</h3>
+                      <p className="muted">
+                        {t(
+                          "These controls protect a real, signed-in workspace. The demo has no account, so they are switched off here.",
+                        )}
+                      </p>
+                    </div>
+                  </div>
+                  <ul className="security-preview-list">
+                    {[
+                      [
+                        "key",
+                        "Password",
+                        "Change it any time; other devices are signed out.",
+                      ],
+                      [
+                        "monitor",
+                        "Signed-in devices",
+                        "See where you are signed in and sign out remotely.",
+                      ],
+                      [
+                        "link",
+                        "Sign-in methods",
+                        "Use email and password, Google, or both.",
+                      ],
+                      [
+                        "trash",
+                        "Delete account and data",
+                        "Remove everything from the server in one step.",
+                      ],
+                    ].map(([icon, name, text]) => (
+                      <li key={name}>
+                        <Icon name={icon} size={18} />
+                        <span>
+                          <strong>{t(name)}</strong>
+                          <small>{t(text)}</small>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="card-actions">
+                    <a className="button primary" href="/signup/">
+                      {t("Create your free workspace")}
+                    </a>
+                    <a className="button" href="/signin/">
+                      {t("Sign in")}
+                    </a>
+                  </div>
+                </div>
               )}
             </section>
           )}
@@ -2654,7 +2668,9 @@ export function MoneyApp() {
           <button
             className={view === v ? "active" : ""}
             key={v}
-            onClick={() => (v === "more" ? setMore(!more) : go(v as View))}
+            onClick={() => (v === "more" ? setMore(true) : go(v as View))}
+            aria-haspopup={v === "more" ? "dialog" : undefined}
+            aria-current={view === v ? "page" : undefined}
           >
             <Icon name={v} size={21} />
             <span>{t(title(v))}</span>
@@ -2669,14 +2685,71 @@ export function MoneyApp() {
         <Icon name="plus" size={26} />
       </button>
       {more && (
-        <div className="more-menu">
-          {nav.slice(3).map((v) => (
-            <button onClick={() => go(v)} key={v}>
-              <Icon name={v} />
-              {t(title(v))}
-            </button>
-          ))}
-        </div>
+        <MobileMenu
+          open={more}
+          onClose={() => setMore(false)}
+          t={t}
+          current={view}
+          name={p.name}
+          subtitle={
+            mode === "demo" ? t("Synthetic demo") : t("Personal workspace")
+          }
+          language={lang}
+          theme={shownTheme}
+          onLanguage={() =>
+            act(
+              "preferences",
+              { ...p, language: lang === "en" ? "ar" : "en" },
+              false,
+            )
+          }
+          onTheme={() =>
+            act(
+              "preferences",
+              { ...p, theme: shownTheme === "dark" ? "light" : "dark" },
+              false,
+            )
+          }
+          onSelect={(id) => {
+            if (id === "guide") location.assign("/guide/");
+            else go(id as View);
+          }}
+          items={[
+            nav.slice(0, 3).map((v) => ({
+              id: v,
+              label: t(title(v)),
+              hint: t(MENU_HINTS[v]),
+              icon: v,
+              badge: v === "plan" ? upcoming.length : undefined,
+            })),
+            nav.slice(3).map((v) => ({
+              id: v,
+              label: t(v === "backups" ? "Backups & restore" : title(v)),
+              hint: t(MENU_HINTS[v]),
+              icon: v,
+            })),
+            [
+              {
+                id: "guide",
+                label: t("Guide & what's new"),
+                hint: t("Learn the app step by step"),
+                icon: "book",
+              },
+            ],
+          ]}
+          footer={
+            mode === "demo" ? (
+              <div className="mobile-menu-foot">
+                <a className="button primary full" href="/signup/">
+                  {t("Create your free workspace")}
+                </a>
+                <a className="button full" href="/welcome/">
+                  {t("Back to home")}
+                </a>
+              </div>
+            ) : null
+          }
+        />
       )}
       {toast && (
         <div role="status" className="toast">
@@ -3044,18 +3117,56 @@ function TransactionForm({
   busy: boolean;
   submit: (data: unknown) => Promise<boolean>;
 }) {
+  // Newest records first: used for last-used defaults and recent category shortcuts.
+  const latest = state.transactions
+    .filter((x) => !x.trashed)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const activeAccount = (id?: string) =>
+    state.accounts.some((a) => a.id === id && !a.archived) ? id : undefined;
   const [type, setType] = useState<Kind>(
       existing?.type === "opening" ? "adjustment" : existing?.type || "expense",
     ),
     [account, setAccount] = useState(
-      existing?.accountId || state.accounts.find((a) => !a.archived)?.id || "",
+      existing?.accountId ||
+        activeAccount(latest[0]?.accountId) ||
+        state.accounts.find((a) => !a.archived)?.id ||
+        "",
     ),
     [category, setCategory] = useState(existing?.categoryId || ""),
     [original, setOriginal] = useState(existing?.originalId || ""),
     [formError, setFormError] = useState("");
-  const cats = state.categories.filter(
-    (c) => !c.archived && c.type === (type === "income" ? "income" : "expense"),
-  );
+  const kind = type === "income" ? "income" : "expense";
+  const cats = state.categories.filter((c) => !c.archived && c.type === kind);
+  const name = (c: { name: string; nameAr: string }) =>
+    state.preferences.language === "ar" ? c.nameAr || c.name : c.name;
+  const selected = cats.find((c) => c.id === category);
+  const parentId = selected ? selected.parentId || selected.id : "";
+  const children = cats.filter((c) => parentId && c.parentId === parentId);
+  const catLabel = (c: (typeof cats)[number]) => {
+    const parent = c.parentId ? cats.find((p) => p.id === c.parentId) : null;
+    return parent ? `${name(parent)} › ${name(c)}` : name(c);
+  };
+  // The five categories (main or sub) most recently used for this kind of record,
+  // topped up with the first main categories for a new workspace.
+  const recent: typeof cats = [];
+  for (const x of latest)
+    if (
+      x.type === kind &&
+      x.categoryId &&
+      !recent.some((c) => c.id === x.categoryId)
+    ) {
+      const c = cats.find((c) => c.id === x.categoryId);
+      if (c) recent.push(c);
+      if (recent.length === 5) break;
+    }
+  for (const c of cats)
+    if (
+      recent.length < 5 &&
+      !c.parentId &&
+      !c.id.startsWith("uncategorized") &&
+      !recent.includes(c)
+    )
+      recent.push(c);
   return (
     <form
       className="entry-form"
@@ -3078,6 +3189,7 @@ function TransactionForm({
             accountId: source?.accountId || account,
             categoryId:
               source?.categoryId ||
+              String(f.get("subcategory") || "") ||
               String(f.get("category") || "") ||
               undefined,
             date: String(f.get("date")),
@@ -3154,6 +3266,69 @@ function TransactionForm({
           </select>
         </label>
       )}
+      {type !== "transfer" && type !== "refund" && (
+        <fieldset className="category-field">
+          <legend>{t("Category")}</legend>
+          {recent.length > 0 && (
+            <div className="category-shortcuts" aria-label={t("Recently used")}>
+              <span className="shortcut-caption">{t("Recently used")}</span>
+              {recent.map((c) => (
+                <button
+                  className={category === c.id ? "active" : ""}
+                  aria-pressed={category === c.id}
+                  type="button"
+                  key={c.id}
+                  onClick={() => setCategory(c.id)}
+                  style={{ "--cat-color": c.color } as React.CSSProperties}
+                >
+                  <Icon name={c.icon} size={15} />
+                  <bdi>{catLabel(c)}</bdi>
+                </button>
+              ))}
+            </div>
+          )}
+          <div className="form-grid">
+            <label>
+              {t("Main category")}
+              <select
+                name="category"
+                value={parentId}
+                onChange={(e) => setCategory(e.target.value)}
+                required
+              >
+                <option value="">{t("Choose category")}</option>
+                {cats
+                  .filter((c) => !c.parentId)
+                  .map((c) => (
+                    <option value={c.id} key={c.id}>
+                      {name(c)}
+                    </option>
+                  ))}
+              </select>
+            </label>
+            <label>
+              {t("Subcategory")}
+              <select
+                name="subcategory"
+                value={parentId && category !== parentId ? category : ""}
+                onChange={(e) => setCategory(e.target.value || parentId)}
+                disabled={!children.length}
+              >
+                <option value="">
+                  {children.length
+                    ? t("None (use main category)")
+                    : t("No subcategories")}
+                </option>
+                {children.map((c) => (
+                  <option value={c.id} key={c.id}>
+                    {name(c)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+        </fieldset>
+      )}
       <div className="form-grid">
         <label>
           {t("Account")}
@@ -3200,47 +3375,7 @@ function TransactionForm({
               ))}
           </select>
         </label>
-      ) : (
-        type !== "refund" && (
-          <label>
-            {t("Category")}
-            <select
-              name="category"
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
-              required
-            >
-              <option value="">{t("Choose category")}</option>
-              {cats.map((c) => (
-                <option value={c.id} key={c.id}>
-                  {c.parentId ? "↳ " : ""}
-                  {state.preferences.language === "ar"
-                    ? c.nameAr || c.name
-                    : c.name}
-                </option>
-              ))}
-            </select>
-            <div className="category-shortcuts">
-              {cats
-                .filter((c) => !c.parentId)
-                .slice(0, 5)
-                .map((c) => (
-                  <button
-                    className={category === c.id ? "active" : ""}
-                    type="button"
-                    key={c.id}
-                    onClick={() => setCategory(c.id)}
-                  >
-                    <Icon name={c.icon} size={15} />
-                    {state.preferences.language === "ar"
-                      ? c.nameAr || c.name
-                      : c.name.split(" &")[0]}
-                  </button>
-                ))}
-            </div>
-          </label>
-        )
-      )}
+      ) : null}
       <div className="form-grid">
         <label>
           {t("Payment method")}

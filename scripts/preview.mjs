@@ -1,6 +1,13 @@
 import { mkdirSync, copyFileSync, cpSync, existsSync } from "node:fs";
 mkdirSync("out", { recursive: true });
-for (const route of ["", "welcome", "signin", "signup", "reset-password"]) {
+for (const route of [
+  "",
+  "welcome",
+  "guide",
+  "signin",
+  "signup",
+  "reset-password",
+]) {
   const src = route
     ? `.next/server/app/${route}.html`
     : ".next/server/app/index.html";
