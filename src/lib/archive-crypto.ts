@@ -1,7 +1,9 @@
-const LIMIT = 20 * 1024 * 1024;
+// Room for 25 MB of attachments (base64) plus records.
+const LIMIT = 48 * 1024 * 1024;
 function b64(bytes: Uint8Array) {
   let s = "";
-  for (const b of bytes) s += String.fromCharCode(b);
+  for (let i = 0; i < bytes.length; i += 0x8000)
+    s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   return btoa(s);
 }
 function unb64(s: string) {
@@ -56,7 +58,7 @@ export async function encryptArchive(payload: unknown, passphrase: string) {
 }
 export async function decryptArchive(file: string, passphrase: string) {
   if (typeof file !== "string" || file.length > LIMIT)
-    throw Error("Backup exceeds the 20 MB size limit.");
+    throw Error("Backup exceeds the 48 MB size limit.");
   let envelope;
   try {
     envelope = JSON.parse(file);

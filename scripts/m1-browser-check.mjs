@@ -5,6 +5,7 @@ import { AxeBuilder } from "@axe-core/playwright";
 import { createServer } from "node:http";
 import { readFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { featureReview } from "./feature-browser-check.mjs";
 
 const root = path.resolve("out");
 const types = {
@@ -37,7 +38,7 @@ const browser = await chromium.launch({
 mkdirSync("checks/m1", { recursive: true });
 const views = (
   process.env.CHECK_VIEWS ||
-  "overview,transactions,accounts,categories,settings"
+  "overview,transactions,accounts,categories,settings,guide"
 ).split(",");
 const widths = (process.env.CHECK_WIDTHS || "320,390,768,1024,1440")
   .split(",")
@@ -89,7 +90,9 @@ try {
           await page.goto(`${base}/?demo=1&view=${view}`);
           await page.locator("h1").first().waitFor();
           await page.waitForTimeout(150);
-          const shot = `checks/m1/${view}-${width}-${language}-${theme}.png`;
+          // The public /guide/ page has its own screenshots below; the in-app guide is "app-guide".
+          const name = view === "guide" ? "app-guide" : view;
+          const shot = `checks/m1/${name}-${width}-${language}-${theme}.png`;
           await page.screenshot({ path: shot, fullPage: true });
           const facts = await page.evaluate(() => ({
             overflow: document.documentElement.scrollWidth > innerWidth + 1,
@@ -100,7 +103,7 @@ try {
             .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
             .analyze();
           report.screens.push({
-            view,
+            view: name,
             width,
             language,
             theme,
@@ -500,11 +503,163 @@ try {
       await p.getByRole("button", { name: "Mark as done" }).click();
       await p.reload();
       const progress = await p.locator(".guide-progress small").innerText();
-      if (!progress.startsWith("1 / 9")) throw Error("Progress " + progress);
+      if (!progress.startsWith("1 / 10")) throw Error("Progress " + progress);
+      await p
+        .getByRole("button", { name: /Repeating expenses & income/ })
+        .click();
+      await p
+        .getByRole("heading", {
+          name: "Repeating expenses & income",
+          exact: true,
+        })
+        .waitFor();
+      await p
+        .getByRole("link", { name: "Try repeating records", exact: true })
+        .waitFor();
+      await p.screenshot({
+        path: "checks/m1/guide-repeating-en.png",
+        fullPage: true,
+      });
+      await p
+        .getByRole("button", { name: "التبديل إلى العربية", exact: true })
+        .click();
+      await p
+        .getByRole("heading", { name: "المصروفات والدخل المتكرر", exact: true })
+        .waitFor();
+      await p
+        .getByRole("link", { name: "جرّب السجلات المتكررة", exact: true })
+        .waitFor();
+      await p.screenshot({
+        path: "checks/m1/guide-repeating-ar.png",
+        fullPage: true,
+      });
       const releases = await p.locator(".release-list > li").count();
       if (releases < 3) throw Error("Releases " + releases);
       await ctx.close();
       return `progress "${progress}", ${releases} releases listed`;
+    },
+  );
+
+  await flow(
+    "In-app guide (GUIDE-01): opens inside the app layout from the sidebar and phone menu; Add-a-record lists every form option",
+    async () => {
+      const checks = [];
+      const ctx = await browser.newContext({
+        viewport: { width: 1440, height: 900 },
+      });
+      const p = await ctx.newPage();
+      const errors = [];
+      p.on("pageerror", (e) => errors.push(e.message));
+      await p.goto(`${base}/?demo=1&view=overview`);
+      await p
+        .locator(".sidebar")
+        .getByRole("button", { name: "Guide & what's new", exact: true })
+        .click();
+      await p
+        .getByRole("heading", { name: "Guide & what's new.", exact: true })
+        .waitFor();
+      if (!p.url().includes("view=guide") || p.url().includes("/guide/"))
+        throw Error("Guide left the app: " + p.url());
+      if (!(await p.locator(".app-shell .sidebar").isVisible()))
+        throw Error("Sidebar missing on the guide page");
+      if (await p.locator(".public-nav").count())
+        throw Error("Public header shown inside the app");
+      const current = await p
+        .locator('.sidebar [aria-current="page"]')
+        .innerText();
+      if (!current.includes("Guide")) throw Error("Menu marks " + current);
+      checks.push("desktop: app layout, menu item selected");
+      await p.getByRole("button", { name: /Add a record in seconds/ }).click();
+      const text = await p.locator("#chapter").innerText();
+      for (const option of [
+        "Expense, Income, Transfer or Refund",
+        "Recently used",
+        "To account",
+        "Original expense",
+        "Payment method and status",
+        "Pending",
+        "Payee",
+        "Labels",
+        "Repeat",
+        "Does not repeat, Every day, Every week, Every month or Every year",
+        "Ends",
+        "Post automatically on the due date",
+        "Attachments",
+        "Save transaction",
+      ])
+        if (!text.includes(option)) throw Error("Chapter lacks " + option);
+      checks.push(
+        "chapter lists type, category, transfer, refund, method, status, details, repeat, auto-post, attachments, save",
+      );
+      await p.screenshot({
+        path: "checks/m1/guide-in-app-1440-en.png",
+        fullPage: true,
+      });
+      await p
+        .getByRole("button", { name: "Add a record", exact: true })
+        .click();
+      const form = p.locator("form.entry-form");
+      await form.waitFor();
+      await form
+        .getByText("Does not repeat")
+        .first()
+        .waitFor({ state: "attached" });
+      await p.keyboard.press("Escape");
+      await form.waitFor({ state: "hidden" });
+      checks.push("“Add a record” opens the Add transaction form with Repeat");
+      await p
+        .getByRole("button", { name: "Change language", exact: true })
+        .click();
+      await p.waitForFunction(() => document.documentElement.dir === "rtl");
+      await p
+        .getByRole("heading", { name: "الدليل والجديد.", exact: true })
+        .waitFor();
+      const arText = await p.locator("#chapter").innerText();
+      for (const option of ["معدل التكرار", "التسجيل تلقائيًا", "المرفقات"])
+        if (!arText.includes(option)) throw Error("Arabic lacks " + option);
+      await p.screenshot({
+        path: "checks/m1/guide-in-app-1440-ar.png",
+        fullPage: true,
+      });
+      checks.push("Arabic RTL chapter complete");
+      await ctx.close();
+
+      const phone = await browser.newContext({
+        viewport: { width: 390, height: 844 },
+        colorScheme: "dark",
+      });
+      const m = await phone.newPage();
+      m.on("pageerror", (e) => errors.push(e.message));
+      await m.goto(`${base}/?demo=1&view=overview`);
+      await m.locator(".menu-button").click();
+      await m
+        .locator("dialog.mobile-menu")
+        .getByRole("button", { name: /Guide & what's new/ })
+        .click();
+      await m
+        .getByRole("heading", { name: "Guide & what's new.", exact: true })
+        .waitFor();
+      if (!(await m.locator(".bottom-nav").isVisible()))
+        throw Error("Phone navigation missing on the guide page");
+      const overflow = await m.evaluate(
+        () => document.documentElement.scrollWidth > innerWidth + 1,
+      );
+      if (overflow) throw Error("Sideways scroll on the phone guide");
+      const a11y = await new AxeBuilder({ page: m })
+        .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+        .analyze();
+      if (a11y.violations.length)
+        throw Error("axe: " + a11y.violations.map((v) => v.id).join(","));
+      await m.screenshot({
+        path: "checks/m1/guide-in-app-390-en-dark.png",
+        fullPage: true,
+      });
+      checks.push(
+        "phone dark: opened from the menu, bottom navigation kept, no sideways scroll, axe clean",
+      );
+      await phone.close();
+      if (errors.length) throw Error("Page errors: " + errors.join(" | "));
+      return checks.join("; ");
     },
   );
 
@@ -881,6 +1036,7 @@ try {
     },
   );
 
+  await featureReview(base, browser, report);
   report.flows.push({
     flow: "no page errors during flows",
     passed: !pageErrors.length,

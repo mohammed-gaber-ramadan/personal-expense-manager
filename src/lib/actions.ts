@@ -1,4 +1,12 @@
-import { METHOD_TYPES, PALETTES, type State } from "./model";
+import {
+  METHOD_TYPES,
+  PALETTES,
+  ATTACHMENT_TYPES,
+  ATTACHMENT_LIMITS,
+  type State,
+  type Rule,
+  type Transaction,
+} from "./model";
 import {
   makeTransaction,
   postOccurrence,
@@ -8,11 +16,72 @@ import {
   SYSTEM_CATEGORIES,
   CURRENCY_CODES,
   changeCurrency,
+  today,
 } from "./finance";
 import { z } from "zod";
 const id = z.string().min(1).max(100),
   text = z.string().trim().min(1).max(100),
   amount = z.number().int().positive().max(1e12);
+const attachment = z
+  .object({
+    id,
+    name: z.string().trim().min(1).max(200),
+    type: z.enum(ATTACHMENT_TYPES),
+    size: z.number().int().positive().max(ATTACHMENT_LIMITS.fileBytes),
+  })
+  .strict();
+const repeatInput = z
+  .object({
+    unit: z.enum(["day", "week", "month", "year"]),
+    interval: z.number().int().min(1).max(365).default(1),
+    end: z.string().optional(),
+    auto: z.boolean().default(false),
+  })
+  .strict();
+function withoutEmpty<T extends Record<string, unknown>>(o: T) {
+  return Object.fromEntries(
+    Object.entries(o).filter(([, v]) => v !== undefined && v !== ""),
+  ) as T;
+}
+/**
+ * REC-01: start a repeating rule from a record. The record itself is the first occurrence
+ * (stored as posted under the rule's unique rule+due-date identity), so it is never posted twice.
+ */
+function startRuleFrom(
+  s: State,
+  record: Transaction,
+  repeat: z.infer<typeof repeatInput>,
+) {
+  if (record.type !== "expense" && record.type !== "income")
+    throw Error("Only expenses and income can repeat.");
+  if (repeat.end && (!validDate(repeat.end) || repeat.end < record.date))
+    throw Error("The end date must be on or after the record's date.");
+  const category = s.categories.find((c) => c.id === record.categoryId);
+  const rule: Rule = withoutEmpty({
+    id: crypto.randomUUID(),
+    name: (record.payee || category?.name || "Repeating record").slice(0, 100),
+    amount: record.amount,
+    type: record.type,
+    accountId: record.accountId,
+    categoryId: record.categoryId!,
+    paymentMethodId: record.paymentMethodId,
+    start: record.date,
+    unit: repeat.unit,
+    interval: repeat.interval,
+    auto: repeat.auto,
+    paused: false,
+    end: repeat.end,
+  });
+  s.rules.push(rule);
+  record.ruleId = rule.id;
+  s.occurrences.push({
+    id: `${rule.id}:${record.date}`,
+    ruleId: rule.id,
+    due: record.date,
+    status: "posted",
+    transactionId: record.id,
+  });
+}
 export function applyAction(s: State, action: string, raw: unknown) {
   if (action === "transaction") {
     const t = z
@@ -32,14 +101,40 @@ export function applyAction(s: State, action: string, raw: unknown) {
         originalId: id.optional(),
         direction: z.enum(["increase", "decrease"]).optional(),
         status: z.enum(["posted", "pending"]),
+        attachments: z
+          .array(attachment)
+          .max(ATTACHMENT_LIMITS.perRecord)
+          .optional(),
+        /** REC-01: also start a repeating rule from this record (expense or income only). */
+        repeat: repeatInput.optional(),
       })
       .parse(raw);
+    const { repeat, ...fields } = t;
+    if (repeat && !["expense", "income"].includes(t.type))
+      throw Error("Only expenses and income can repeat.");
+    if (repeat?.end && (!validDate(repeat.end) || repeat.end < t.date))
+      throw Error("The end date must be on or after the record's date.");
     if (t.type === "adjustment" && t.status !== "posted")
       throw Error("Balance adjustments are always posted.");
+    if (
+      fields.attachments &&
+      new Set(fields.attachments.map((a) => a.id)).size !==
+        fields.attachments.length
+    )
+      throw Error("The same file is attached twice.");
+    if (
+      fields.attachments?.length &&
+      !["expense", "income", "refund"].includes(t.type)
+    )
+      throw Error("Files can be attached to expenses, income and refunds.");
     const old = s.transactions.find((o) => o.id === t.id);
     if (t.id && !old) throw Error("Transaction not found.");
     if (old && old.version !== t.version)
       throw Error("CONFLICT: This transaction changed.");
+    if (old?.ruleId && old.type !== t.type)
+      throw Error(
+        "A repeating record cannot change type. Create a separate record instead.",
+      );
     if (
       old &&
       s.transactions.some((r) => !r.trashed && r.originalId === old.id)
@@ -47,14 +142,17 @@ export function applyAction(s: State, action: string, raw: unknown) {
       throw Error(
         "Restore or resolve linked refunds before editing this expense.",
       );
-    const record = makeTransaction(s, t);
+    const record = makeTransaction(s, fields);
+    if (!record.attachments?.length) delete record.attachments;
     if (old) {
       record.version = old.version + 1;
       record.createdAt = old.createdAt;
+      if (old.ruleId) record.ruleId = old.ruleId;
       s.transactions = s.transactions.map((o) =>
         o.id === old.id ? record : o,
       );
     } else s.transactions.push(record);
+    if (repeat && !record.ruleId) startRuleFrom(s, record, repeat);
   } else if (action === "trash" || action === "restoreTransaction") {
     const t = s.transactions.find(
       (t) => t.id === id.parse((raw as { id: string }).id),
@@ -85,7 +183,8 @@ export function applyAction(s: State, action: string, raw: unknown) {
       Object.assign(old, { name: a.name, color: a.color, icon: a.icon });
     } else {
       const newId = crypto.randomUUID();
-      s.accounts.push({ ...a, id: newId, archived: false });
+      const { opening: _opening, ...account } = a;
+      s.accounts.push({ ...account, id: newId, archived: false });
       s.methods.push({
         id: crypto.randomUUID(),
         accountId: newId,
@@ -312,6 +411,7 @@ export function applyAction(s: State, action: string, raw: unknown) {
         auto: z.boolean(),
         end: z.string().optional(),
         count: z.number().int().positive().max(600).optional(),
+        paymentMethodId: id.optional(),
       })
       .parse(raw);
     if (
@@ -320,10 +420,55 @@ export function applyAction(s: State, action: string, raw: unknown) {
     )
       throw Error("Invalid recurrence dates.");
     makeTransaction(s, { ...r, date: r.start, payee: r.name });
-    s.rules.push({ ...r, id: crypto.randomUUID(), paused: false });
+    s.rules.push({
+      ...withoutEmpty(r),
+      id: crypto.randomUUID(),
+      paused: false,
+    });
+  } else if (action === "editRule") {
+    // REC-02: edits apply to future occurrences; posted records keep their history.
+    const r = z
+      .object({
+        id,
+        type: z.enum(["expense", "income"]).optional(),
+        name: text,
+        amount,
+        accountId: id,
+        categoryId: id,
+        unit: z.enum(["day", "week", "month", "year"]),
+        interval: z.number().int().min(1).max(365),
+        auto: z.boolean(),
+        end: z.string().optional(),
+        paymentMethodId: id.optional(),
+      })
+      .parse(raw);
+    const rule = s.rules.find((x) => x.id === r.id);
+    if (!rule) throw Error("Rule not found.");
+    if (r.end && (!validDate(r.end) || r.end < rule.start))
+      throw Error("The end date must be on or after the start date.");
+    makeTransaction(s, {
+      ...r,
+      type: r.type || rule.type,
+      date: rule.start,
+      payee: r.name,
+      id: undefined,
+    });
+    const { id: _id, ...changes } = r;
+    Object.assign(rule, withoutEmpty(changes));
+    if (!r.end) delete rule.end;
+    if (!r.paymentMethodId) delete rule.paymentMethodId;
+    rule.effectiveFrom = today(s.preferences.timezone);
+  } else if (action === "deleteRule") {
+    // Stops future occurrences. Records already posted stay in the ledger, reports and backups.
+    const target = id.parse((raw as { id: string }).id);
+    if (!s.rules.some((r) => r.id === target)) throw Error("Rule not found.");
+    s.rules = s.rules.filter((r) => r.id !== target);
+    s.occurrences = s.occurrences.filter((o) => o.ruleId !== target);
+    for (const t of s.transactions) if (t.ruleId === target) delete t.ruleId;
   } else if (action === "pauseRule") {
     const r = s.rules.find((r) => r.id === (raw as { id: string }).id);
     if (!r) throw Error("Rule not found.");
+    if (r.paused) makeTransaction(s, { ...r, date: r.start, payee: r.name });
     r.paused = !r.paused;
   } else if (action === "postOccurrence")
     postOccurrence(s, id.parse((raw as { id: string }).id));

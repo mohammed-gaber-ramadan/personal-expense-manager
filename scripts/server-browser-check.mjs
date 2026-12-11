@@ -3,6 +3,7 @@ import { createServer } from "node:http";
 import { chromium } from "@playwright/test";
 import { readdirSync, readFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
+import { featureFlow } from "./feature-browser-check.mjs";
 process.env.DATABASE_PATH = `data/test/browser-${randomBytes(8).toString("hex")}.sqlite`;
 process.env.BETTER_AUTH_SECRET =
   "synthetic-browser-test-secret-do-not-use-in-deployment-0000";
@@ -255,6 +256,11 @@ try {
     actual,
   });
   // ---- CFG-01 / AUTH-01: devices, password change, sign-in methods, account deletion ----
+  evidence.push({
+    flow: "REC-01/02 LED-03 authenticated file and repeat UI",
+    passed: true,
+    detail: await featureFlow(page, base, { server: true, suffix: "server" }),
+  });
   const password = "synthetic-password-for-test-123",
     newPassword = "synthetic-password-changed-456";
   const signIn = async (ctx, pass) =>

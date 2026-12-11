@@ -2,7 +2,9 @@
 
 A mobile-first bilingual finance application with Next.js, React, TypeScript, Better Auth and SQLite on Node 24 LTS. **M0 is locally verified; full public-launch scope is still in progress.** No external account was created or site published.
 
-**Current release: v0.4.0** (10 December 2026) — see [CHANGELOG.md](CHANGELOG.md) and [docs/releases/v0.4.0.md](docs/releases/v0.4.0.md). The in-app guide at `/guide/` shows the same history.
+**Current release: v0.5.0** (11 December 2026) — repeating expenses and income, private image/PDF receipts and an in-app guide. See [CHANGELOG.md](CHANGELOG.md), [docs/releases/v0.5.0.md](docs/releases/v0.5.0.md) and [feature delivery](docs/REPEAT-ATTACHMENTS.md). The guide (inside the app, or `/guide/` for visitors) shows the same history. No additional deployment secrets; migration `003_attachments.sql` applies automatically on first database access.
+
+Every change follows [docs/GOVERNANCE.md](docs/GOVERNANCE.md) (feature branch, English/Arabic, light/dark, responsive, `npm run verify`, owner review before merge).
 
 ## Run locally
 
@@ -35,7 +37,7 @@ node scripts/browser-check.mjs
 node scripts/server-browser-check.mjs
 ```
 
-Browser scripts use temporary loopback fixtures and close them. Windows uses installed Edge; CI installs Playwright Chromium. Local results: 17 tests, 20 overview width/language/theme cases without axe/overflow/page errors, and real-server signup-to-financial-sanity flow after reload. This does not imply real-phone or real-provider coverage. See [verification](docs/VERIFICATION.md) and [M0 delivery](docs/M0-DELIVERY.md).
+Browser scripts use temporary loopback fixtures and close them. Windows uses installed Edge; CI installs Playwright Chromium. Current branch: 36 tests, 308 browser screen/configuration records and 27 flows without reported accessibility/layout/page errors, plus 7 real-server flows including receipt uploads and the financial-sanity fixture. This does not imply real-phone or real-provider coverage. See [verification](docs/VERIFICATION.md) and [M0 delivery](docs/M0-DELIVERY.md).
 
 One-shot `npm run worker` processes automatic recurring records; it is not a Drive scheduler. Schedule it on the same persistent host. `npm run db:backup -- /absolute/new-copy.sqlite` creates a consistent operator copy. Synthetic seeding requires DEMO_MODE=true and refuses existing data. N opens entry; Escape closes it.
 

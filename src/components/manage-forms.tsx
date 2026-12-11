@@ -50,25 +50,30 @@ export function LookPicker({
   );
 }
 
-function FormShell({
+export function FormShell({
   children,
   onSubmit,
   busy,
   label,
   danger,
+  className,
+  translateError,
 }: {
   children: React.ReactNode;
   onSubmit: (f: FormData) => Promise<unknown>;
   busy: boolean;
   label: string;
   danger?: boolean;
+  className?: string;
+  translateError?: T;
 }) {
   const [error, setError] = useState("");
   return (
     <form
-      className="entry-form"
+      className={"entry-form" + (className ? " " + className : "")}
       onSubmit={async (e) => {
         e.preventDefault();
+        if (busy) return;
         setError("");
         try {
           await onSubmit(new FormData(e.currentTarget));
@@ -80,7 +85,7 @@ function FormShell({
       {children}
       {error && (
         <Callout tone="error" compact>
-          {error}
+          {translateError ? translateError(error) : error}
         </Callout>
       )}
       <button

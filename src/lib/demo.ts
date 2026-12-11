@@ -87,6 +87,35 @@ export function emptyState(name = "Your workspace"): State {
     backupHistory: [],
   });
 }
+/** Upgrade saved demos once without replacing edits or resurrecting later deletions. */
+export function restoreDemoState(
+  raw: string | null,
+  repeatsMigrated = false,
+): State {
+  if (!raw) return demoState();
+  const saved = upgradeState(JSON.parse(raw));
+  if (!repeatsMigrated) {
+    const sample = demoState();
+    for (const rule of sample.rules) {
+      if (
+        !saved.rules.some((r) => r.id === rule.id) &&
+        saved.accounts.some((a) => a.id === rule.accountId && !a.archived) &&
+        saved.categories.some((c) => c.id === rule.categoryId && !c.archived)
+      )
+        saved.rules.push(rule);
+    }
+    for (const occurrence of sample.occurrences) {
+      if (
+        saved.rules.some((r) => r.id === occurrence.ruleId) &&
+        saved.transactions.some((t) => t.id === occurrence.transactionId) &&
+        !saved.occurrences.some((o) => o.id === occurrence.id)
+      )
+        saved.occurrences.push(occurrence);
+    }
+  }
+  return saved;
+}
+
 export function demoState(): State {
   const s = emptyState("Alex");
   s.preferences.onboarded = true;

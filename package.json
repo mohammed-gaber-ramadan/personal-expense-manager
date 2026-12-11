@@ -1,6 +1,6 @@
 {
   "name": "personal-expense-manager",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
   "engines": {
     "node": ">=24.0.0 <25"
@@ -22,6 +22,7 @@
     "check:i18n": "tsx scripts/i18n-check.ts",
     "check:browser": "node scripts/browser-check.mjs && node scripts/m1-browser-check.mjs",
     "check:server": "node scripts/server-browser-check.mjs",
+    "verify": "npm run format:check && npm run typecheck && npm test && npm run check:i18n && npm run build && node scripts/browser-check.mjs && node scripts/m1-browser-check.mjs && node scripts/server-browser-check.mjs",
     "preview:desktop": "npm exec --package=electron@39.8.10 -- electron ./electron"
   },
   "dependencies": {

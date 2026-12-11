@@ -6,14 +6,28 @@ import { RELEASES, VERSION, RELEASE_STAGE } from "@/lib/release";
 import { usePublicDisplay, DisplayToggles } from "./public-display";
 
 type L = { en: string; ar: string };
+/** Where a chapter's action leads inside the signed-in app (a page, or the Add transaction form). */
+export type GuideTarget =
+  | "add"
+  | "overview"
+  | "transactions"
+  | "plan"
+  | "accounts"
+  | "categories"
+  | "backups"
+  | "settings";
 interface Chapter {
   id: string;
   icon: string;
   title: L;
   intro: L;
-  steps: L[];
+  /** Each step may start with a short bold name, usually the field's label in the app. */
+  steps: (L & { label?: L })[];
   tip: L;
+  /** Public guide: open the demo. */
   try: { href: string; label: L };
+  /** In-app guide: act on the person's own workspace instead of leaving for the demo. */
+  app: { target: GuideTarget; label: L };
 }
 
 const CHAPTERS: Chapter[] = [
@@ -51,45 +65,101 @@ const CHAPTERS: Chapter[] = [
       href: "/?demo=1",
       label: { en: "Open the demo", ar: "افتح العرض التجريبي" },
     },
+    app: {
+      target: "accounts",
+      label: { en: "Open accounts", ar: "افتح الحسابات" },
+    },
   },
   {
     id: "add",
     icon: "plus",
     title: { en: "Add a record in seconds", ar: "أضف سجلًا في ثوانٍ" },
     intro: {
-      en: "Record a purchase while it is fresh: amount, category, done.",
-      ar: "سجّل مشترياتك فور حدوثها: المبلغ، التصنيف، وانتهى.",
+      en: "Record a purchase while it is fresh: the amount and a category are enough. Every other option in the Add transaction form is listed below for when you need it.",
+      ar: "سجّل مشترياتك فور حدوثها: يكفي المبلغ والتصنيف. وكل الخيارات الأخرى في نموذج «إضافة معاملة» موضّحة أدناه عند الحاجة إليها.",
     },
     steps: [
       {
+        label: { en: "Open the form", ar: "افتح النموذج" },
         en: "Tap the round + button (phone) or “Add transaction” (desktop). On a keyboard, press N.",
         ar: "اضغط زر + الدائري (الهاتف) أو «إضافة معاملة» (الحاسوب). على لوحة المفاتيح اضغط N.",
       },
       {
+        label: { en: "Type and amount", ar: "النوع والمبلغ" },
         en: "Choose Expense, Income, Transfer or Refund, then type the amount — the number pad opens on phones.",
         ar: "اختر مصروف أو دخل أو تحويل أو استرداد، ثم اكتب المبلغ — تظهر لوحة الأرقام على الهاتف.",
       },
       {
-        en: "Pick the category first: tap one of your five recent shortcuts, or choose a main category and then a subcategory.",
-        ar: "اختر التصنيف أولًا: اضغط أحد اختصاراتك الخمسة الأخيرة، أو اختر تصنيفًا رئيسيًا ثم فرعيًا.",
+        label: { en: "Category", ar: "التصنيف" },
+        en: "For an expense or income, tap one of your five Recently used shortcuts, or choose a Main category and, if you like, a Subcategory.",
+        ar: "للمصروف أو الدخل، اضغط أحد الاختصارات الخمسة «المستخدمة مؤخرًا»، أو اختر «التصنيف الرئيسي» ثم «التصنيف الفرعي» إن أردت.",
       },
       {
-        en: "Check the account (it remembers the last one you used), the date and how you paid.",
-        ar: "تحقق من الحساب (يتذكر آخر حساب استخدمته) والتاريخ وطريقة الدفع.",
+        label: { en: "Transfer or refund", ar: "التحويل أو الاسترداد" },
+        en: "A Transfer moves money between two of your own accounts: choose the To account; it never counts as spending. A Refund asks for the Original expense and uses its account and category; it can never be more than that purchase.",
+        ar: "«التحويل» ينقل المال بين حسابين من حساباتك: اختر «إلى حساب»؛ ولا يُحتسب إنفاقًا أبدًا. و«الاسترداد» يطلب «المصروف الأصلي» ويستخدم حسابه وتصنيفه؛ ولا يمكن أن يزيد على تلك المشتريات.",
       },
       {
-        en: "Save. A confirmation appears and the button locks so nothing is saved twice.",
-        ar: "احفظ. يظهر تأكيد ويُقفل الزر حتى لا يُحفظ شيء مرتين.",
+        label: { en: "Account and date", ar: "الحساب والتاريخ" },
+        en: "The account remembers the last one you used. The date starts as today and can be changed to any day.",
+        ar: "يتذكر الحساب آخر حساب استخدمته. ويبدأ التاريخ بيوم اليوم ويمكن تغييره إلى أي يوم.",
+      },
+      {
+        label: { en: "Payment method and status", ar: "وسيلة الدفع والحالة" },
+        en: "Pick how you paid — only the methods linked to that account are listed. Leave Status on Posted, or choose Pending when it has not cleared yet.",
+        ar: "اختر طريقة الدفع — تظهر فقط الوسائل المرتبطة بذلك الحساب. اترك «الحالة» على «مرحّل»، أو اختر «معلق» إن لم يُخصم بعد.",
+      },
+      {
+        label: {
+          en: "Payee (or Source for income)",
+          ar: "المستفيد (أو المصدر للدخل)",
+        },
+        en: "Who you paid, such as a shop, company or person — for example a supermarket, a taxi app or your doctor. For income the same field is called Source: who paid you, such as your employer or a client. Optional; it shows on the record in your list and you can search by it.",
+        ar: "الجهة التي دفعت لها، مثل متجر أو شركة أو شخص — كسوبر ماركت أو تطبيق نقل أو طبيبك. وفي الدخل يُسمّى الحقل نفسه «المصدر»: من دفع لك، مثل جهة عملك أو عميل. اختياري؛ ويظهر على السجل في قائمتك ويمكنك البحث به.",
+      },
+      {
+        label: { en: "Notes", ar: "ملاحظات" },
+        en: "Anything you want to remember about this record, such as what you bought or why. Optional, and searchable later.",
+        ar: "أي شيء تريد تذكّره عن هذا السجل، مثل ما اشتريته أو سببه. اختياري، ويمكن البحث فيه لاحقًا.",
+      },
+      {
+        label: { en: "Labels", ar: "الوسوم" },
+        en: "Your own tags, separated by commas, such as personal, work. Optional; filter by them later in Transactions.",
+        ar: "وسومك الخاصة مفصولة بفواصل، مثل شخصي، عمل. اختيارية؛ ويمكنك التصفية بها لاحقًا في «المعاملات».",
+      },
+      {
+        label: { en: "Repeat", ar: "تكرار" },
+        en: "For an expense or income, choose How often: Does not repeat, Every day, Every week, Every month or Every year. Add an optional Ends date and check the next dates in the preview. The record you are saving is the first one and is counted once.",
+        ar: "للمصروف أو الدخل، اختر «معدل التكرار»: لا يتكرر، أو كل يوم، أو كل أسبوع، أو كل شهر، أو كل سنة. أضف تاريخ «ينتهي» اختياريًا وراجع المواعيد القادمة في المعاينة. السجل الذي تحفظه هو الأول ويُحتسب مرة واحدة.",
+      },
+      {
+        label: {
+          en: "Post automatically on the due date",
+          ar: "التسجيل تلقائيًا في موعد الاستحقاق",
+        },
+        en: "Shown once you choose a repeat. Off by default: each later date waits in Plan for you to confirm or skip. On a deployed workspace, automatic posting needs the scheduled worker; the browser demo does not run background jobs. Change or pause the schedule later in Plan → Repeating records.",
+        ar: "يظهر بعد اختيار التكرار. مغلق افتراضيًا: ينتظر كل موعد لاحق في «التخطيط» حتى تؤكده أو تتخطاه. تحتاج المساحة المنشورة إلى العامل المجدول للترحيل التلقائي؛ ولا يشغّل العرض التجريبي مهام في الخلفية. غيّر الجدول أو أوقفه مؤقتًا لاحقًا من «التخطيط ← السجلات المتكررة».",
+      },
+      {
+        label: { en: "Attachments", ar: "المرفقات" },
+        en: "Attach receipts to an expense, income or refund: JPG, PNG, WebP, GIF or PDF, up to 5 MB each and 5 per record.",
+        ar: "أرفق الإيصالات بالمصروف أو الدخل أو الاسترداد: JPG أو PNG أو WebP أو GIF أو PDF، حتى 5 ميجابايت للملف و5 ملفات لكل سجل.",
+      },
+      {
+        label: { en: "Save", ar: "احفظ" },
+        en: "Choose Save transaction. A confirmation appears and the button locks so nothing is saved twice.",
+        ar: "اختر «حفظ المعاملة». يظهر تأكيد ويُقفل الزر حتى لا يُحفظ شيء مرتين.",
       },
     ],
     tip: {
-      en: "Mark a record Pending when it has not cleared yet; it stays out of your totals until posted.",
-      ar: "اجعل السجل «معلّقًا» إن لم يُخصم بعد؛ يبقى خارج الإجماليات حتى يُرحَّل.",
+      en: "Pending records stay out of your totals until posted. Open any saved record to edit, duplicate or move it to trash.",
+      ar: "تبقى السجلات المعلّقة خارج الإجماليات حتى تُرحَّل. افتح أي سجل محفوظ لتعديله أو نسخه أو نقله إلى المحذوفات.",
     },
     try: {
       href: "/?demo=1&view=transactions",
       label: { en: "Add one in the demo", ar: "أضف سجلًا في العرض" },
     },
+    app: { target: "add", label: { en: "Add a record", ar: "أضف سجلًا" } },
   },
   {
     id: "accounts",
@@ -124,6 +194,10 @@ const CHAPTERS: Chapter[] = [
     try: {
       href: "/?demo=1&view=accounts",
       label: { en: "See accounts", ar: "شاهد الحسابات" },
+    },
+    app: {
+      target: "accounts",
+      label: { en: "Open accounts", ar: "افتح الحسابات" },
     },
   },
   {
@@ -160,6 +234,10 @@ const CHAPTERS: Chapter[] = [
       href: "/?demo=1&view=categories",
       label: { en: "See categories", ar: "شاهد التصنيفات" },
     },
+    app: {
+      target: "categories",
+      label: { en: "Open categories", ar: "افتح التصنيفات" },
+    },
   },
   {
     id: "ledger",
@@ -194,6 +272,10 @@ const CHAPTERS: Chapter[] = [
     try: {
       href: "/?demo=1&view=transactions&sort=amount-desc",
       label: { en: "Explore the ledger", ar: "استكشف السجل" },
+    },
+    app: {
+      target: "transactions",
+      label: { en: "Open transactions", ar: "افتح المعاملات" },
     },
   },
   {
@@ -230,6 +312,10 @@ const CHAPTERS: Chapter[] = [
       href: "/?demo=1&view=overview",
       label: { en: "Open the overview", ar: "افتح النظرة العامة" },
     },
+    app: {
+      target: "overview",
+      label: { en: "Open the overview", ar: "افتح النظرة العامة" },
+    },
   },
   {
     id: "plan",
@@ -241,8 +327,8 @@ const CHAPTERS: Chapter[] = [
     },
     steps: [
       {
-        en: "Create a recurring record for rent, subscriptions or salary — weekly, monthly or yearly.",
-        ar: "أنشئ سجلًا متكررًا للإيجار أو الاشتراكات أو الراتب — أسبوعيًا أو شهريًا أو سنويًا.",
+        en: "Create a recurring record for rent, subscriptions or salary — daily, weekly, monthly or yearly.",
+        ar: "أنشئ سجلًا متكررًا للإيجار أو الاشتراكات أو الراتب — يوميًا أو أسبوعيًا أو شهريًا أو سنويًا.",
       },
       {
         en: "A bill on the 31st falls on the last day of shorter months.",
@@ -264,6 +350,56 @@ const CHAPTERS: Chapter[] = [
     try: {
       href: "/?demo=1&view=plan",
       label: { en: "Open the plan", ar: "افتح التخطيط" },
+    },
+    app: {
+      target: "plan",
+      label: { en: "Open the plan", ar: "افتح التخطيط" },
+    },
+  },
+  {
+    id: "repeating",
+    icon: "repeat",
+    title: {
+      en: "Repeating expenses & income",
+      ar: "المصروفات والدخل المتكرر",
+    },
+    intro: {
+      en: "Keep rent, subscriptions and salary on a schedule. Try editing the sample records or adding your own in the demo; changes stay in this browser.",
+      ar: "نظّم مواعيد الإيجار والاشتراكات والراتب. جرّب تعديل السجلات النموذجية أو إضافة سجلاتك في العرض التجريبي؛ تُحفظ التغييرات في هذا المتصفح.",
+    },
+    steps: [
+      {
+        en: "Open Plan, then Repeating records and choose New repeating record. You can also choose Repeat when adding an expense or income; that first saved record is counted only once.",
+        ar: "افتح «التخطيط» ثم «السجلات المتكررة» واختر «سجل متكرر جديد». ويمكنك أيضًا اختيار «تكرار» عند إضافة مصروف أو دخل؛ يُحتسب السجل الأول المحفوظ مرة واحدة فقط.",
+      },
+      {
+        en: "Choose Expense or Income, enter a name and amount, then select the category, account and optional payment method.",
+        ar: "اختر «مصروف» أو «دخل»، وأدخل الاسم والمبلغ ثم اختر التصنيف والحساب ووسيلة الدفع الاختيارية.",
+      },
+      {
+        en: "Choose daily, weekly, monthly or yearly, set Every (for example every 2 months), and choose Starts and an optional Ends date. Check the next dates before saving.",
+        ar: "اختر يوميًا أو أسبوعيًا أو شهريًا أو سنويًا، وحدد الفترة (مثل كل شهرين)، ثم تاريخ البداية وتاريخ النهاية الاختياري. راجع المواعيد القادمة قبل الحفظ.",
+      },
+      {
+        en: "Leave automatic posting off to confirm or skip each due item in Plan. On a deployed workspace, automatic posting needs the scheduled worker; the browser demo does not run background jobs.",
+        ar: "اترك الترحيل التلقائي مغلقًا لتأكيد كل بند مستحق أو تخطيه في «التخطيط». تحتاج المساحة المنشورة إلى تشغيل العامل المجدول للترحيل التلقائي؛ ولا يشغّل العرض التجريبي مهام في الخلفية.",
+      },
+      {
+        en: "Use Edit to change future amounts, type, category or schedule. The original start date stays fixed and posted records keep their history. Pause and Resume control future dates; deleting a repeating record keeps transactions already posted.",
+        ar: "استخدم «تعديل» لتغيير المبلغ أو النوع أو التصنيف أو جدول المواعيد القادمة. يظل تاريخ البداية الأصلي ثابتًا وتحتفظ السجلات المرحّلة بتاريخها. يتحكم «إيقاف مؤقت» و«استئناف» في المواعيد القادمة؛ وحذف السجل المتكرر يُبقي المعاملات المرحّلة سابقًا.",
+      },
+    ],
+    tip: {
+      en: "For a monthly date on the 31st, shorter months use their last day. Demo edits and new repeating records remain after reloading this browser.",
+      ar: "إذا كان الموعد الشهري يوم 31، يُستخدم آخر يوم في الأشهر الأقصر. تبقى تعديلات العرض التجريبي وسجلاته المتكررة الجديدة بعد إعادة تحميل هذا المتصفح.",
+    },
+    try: {
+      href: "/?demo=1&view=plan#recurring",
+      label: { en: "Try repeating records", ar: "جرّب السجلات المتكررة" },
+    },
+    app: {
+      target: "plan",
+      label: { en: "Open repeating records", ar: "افتح السجلات المتكررة" },
     },
   },
   {
@@ -300,6 +436,10 @@ const CHAPTERS: Chapter[] = [
       href: "/?demo=1&view=backups",
       label: { en: "See backups", ar: "شاهد النسخ الاحتياطية" },
     },
+    app: {
+      target: "backups",
+      label: { en: "Open backups", ar: "افتح النسخ الاحتياطية" },
+    },
   },
   {
     id: "settings",
@@ -333,6 +473,10 @@ const CHAPTERS: Chapter[] = [
     },
     try: {
       href: "/?demo=1&view=settings",
+      label: { en: "Open settings", ar: "افتح الإعدادات" },
+    },
+    app: {
+      target: "settings",
       label: { en: "Open settings", ar: "افتح الإعدادات" },
     },
   },
@@ -444,10 +588,23 @@ const FAQ: { q: L; a: L }[] = [
 
 const STORE = "pem-guide-done";
 
-export function Guide() {
-  const display = usePublicDisplay();
-  const { lang, t } = display;
+/**
+ * The guide itself: progress, chapters, questions and version history. The public page wraps it
+ * in the marketing header and footer; inside the app it sits in the normal app layout (sidebar,
+ * top bar, phone navigation) like every other page, and chapter actions act on the person's own
+ * workspace instead of opening the demo.
+ */
+export function GuideContent({
+  lang,
+  onOpen,
+}: {
+  lang: "en" | "ar";
+  /** Given inside the app: open a page or the Add transaction form. */
+  onOpen?: (target: GuideTarget) => void;
+}) {
+  const t = (en: string, ar: string) => (lang === "ar" ? ar : en);
   const pick = (l: L) => l[lang];
+  const inApp = !!onOpen;
   const [active, setActive] = useState(CHAPTERS[0].id);
   const [done, setDone] = useState<string[]>([]);
   useEffect(() => {
@@ -462,11 +619,13 @@ export function Guide() {
       ? done.filter((x) => x !== id)
       : [...done, id];
     setDone(next);
-    localStorage.setItem(STORE, JSON.stringify(next));
+    try {
+      localStorage.setItem(STORE, JSON.stringify(next));
+    } catch {}
   };
   const open = (id: string) => {
     setActive(id);
-    history.replaceState(null, "", "#" + id);
+    history.replaceState(null, "", location.search + "#" + id);
     document.getElementById("chapter")?.focus({ preventScroll: false });
   };
   const index = CHAPTERS.findIndex((c) => c.id === active);
@@ -477,54 +636,12 @@ export function Guide() {
       dateStyle: "long",
       timeZone: "UTC",
     }).format(new Date(d + "T12:00:00Z"));
+  // Inside the app, the questions and history are ordinary app panels.
+  const sectionClass = inApp ? "panel guide-app-section" : "public-section";
 
   return (
-    <div className="public-page guide-page">
-      <a className="skip" href="#chapter">
-        {t("Skip to content", "انتقل إلى المحتوى")}
-      </a>
-      <header className="public-nav">
-        <a href="/welcome/" className="brand">
-          <span className="brand-mark">
-            <Icon name="brand" />
-          </span>
-          <span>{APP_NAME}</span>
-        </a>
-        <nav
-          aria-label={t("Guide navigation", "تنقل الدليل")}
-          className="public-links"
-        >
-          <a href="/welcome/">{t("Home", "الرئيسية")}</a>
-          <a href="#benefits">{t("Benefits", "المزايا")}</a>
-          <a href="#whats-new">{t("What's new", "الجديد")}</a>
-        </nav>
-        <div className="public-actions">
-          <DisplayToggles {...display} />
-          <a
-            className="button primary"
-            href="/?demo=1"
-            aria-label={t("Try the demo", "جرّب العرض")}
-          >
-            <Icon name="demo" size={17} />
-            <span>{t("Try the demo", "جرّب العرض")}</span>
-          </a>
-        </div>
-      </header>
-
-      <section className="guide-hero">
-        <span className="eyebrow">{t("Guide", "الدليل")}</span>
-        <h1>
-          {t(
-            "Learn the essentials in ten minutes.",
-            "تعلّم الأساسيات في عشر دقائق.",
-          )}
-        </h1>
-        <p>
-          {t(
-            "Nine short chapters. Open one, follow the steps, try it in the demo and tick it off.",
-            "تسعة فصول قصيرة. افتح فصلًا واتبع الخطوات وجرّبه في العرض ثم علّمه كمكتمل.",
-          )}
-        </p>
+    <>
+      <div className="guide-summary">
         <div className="guide-meta">
           <span className="pill">
             {t("Version", "الإصدار")} <bdi>{VERSION}</bdi>
@@ -547,7 +664,7 @@ export function Guide() {
             {t("chapters done", "فصول مكتملة")}
           </small>
         </div>
-      </section>
+      </div>
 
       <div className="guide-layout">
         <nav className="guide-toc" aria-label={t("Chapters", "الفصول")}>
@@ -601,7 +718,12 @@ export function Guide() {
                 <span className="step-number" aria-hidden="true">
                   {i + 1}
                 </span>
-                <span>{pick(s)}</span>
+                <span>
+                  {s.label && (
+                    <strong className="step-label">{pick(s.label)}</strong>
+                  )}
+                  {pick(s)}
+                </span>
               </li>
             ))}
           </ol>
@@ -610,10 +732,23 @@ export function Guide() {
             <p>{pick(chapter.tip)}</p>
           </div>
           <div className="chapter-actions">
-            <a className="button primary" href={chapter.try.href}>
-              <Icon name="demo" size={17} />
-              {pick(chapter.try.label)}
-            </a>
+            {onOpen ? (
+              <button
+                className="button primary"
+                onClick={() => onOpen(chapter.app.target)}
+              >
+                <Icon
+                  name={chapter.app.target === "add" ? "plus" : "arrow"}
+                  size={17}
+                />
+                {pick(chapter.app.label)}
+              </button>
+            ) : (
+              <a className="button primary" href={chapter.try.href}>
+                <Icon name="demo" size={17} />
+                {pick(chapter.try.label)}
+              </a>
+            )}
             <button
               className={
                 "button" + (done.includes(chapter.id) ? " is-done" : "")
@@ -651,22 +786,24 @@ export function Guide() {
         </article>
       </div>
 
-      <section id="benefits" className="public-section">
-        <h2>{t("Why it helps", "لماذا يفيدك")}</h2>
-        <div className="benefit-grid">
-          {BENEFITS.map((b) => (
-            <article className="panel benefit-card" key={b.icon}>
-              <span className="chapter-icon">
-                <Icon name={b.icon} size={20} />
-              </span>
-              <h3>{pick(b.title)}</h3>
-              <p>{pick(b.text)}</p>
-            </article>
-          ))}
-        </div>
-      </section>
+      {!inApp && (
+        <section id="benefits" className="public-section">
+          <h2>{t("Why it helps", "لماذا يفيدك")}</h2>
+          <div className="benefit-grid">
+            {BENEFITS.map((b) => (
+              <article className="panel benefit-card" key={b.icon}>
+                <span className="chapter-icon">
+                  <Icon name={b.icon} size={20} />
+                </span>
+                <h3>{pick(b.title)}</h3>
+                <p>{pick(b.text)}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
 
-      <section className="public-section" aria-labelledby="faq-title">
+      <section className={sectionClass} aria-labelledby="faq-title">
         <h2 id="faq-title">{t("Questions", "أسئلة شائعة")}</h2>
         <div className="faq">
           {FAQ.map((f) => (
@@ -680,7 +817,7 @@ export function Guide() {
 
       <section
         id="whats-new"
-        className="public-section"
+        className={sectionClass}
         aria-labelledby="new-title"
       >
         <h2 id="new-title">
@@ -710,6 +847,65 @@ export function Guide() {
           ))}
         </ol>
       </section>
+    </>
+  );
+}
+
+/** Public guide for visitors who are not signed in: marketing header, guide, footer. */
+export function Guide() {
+  const display = usePublicDisplay();
+  const { lang, t } = display;
+
+  return (
+    <div className="public-page guide-page">
+      <a className="skip" href="#chapter">
+        {t("Skip to content", "انتقل إلى المحتوى")}
+      </a>
+      <header className="public-nav">
+        <a href="/welcome/" className="brand">
+          <span className="brand-mark">
+            <Icon name="brand" />
+          </span>
+          <span>{APP_NAME}</span>
+        </a>
+        <nav
+          aria-label={t("Guide navigation", "تنقل الدليل")}
+          className="public-links"
+        >
+          <a href="/welcome/">{t("Home", "الرئيسية")}</a>
+          <a href="#benefits">{t("Benefits", "المزايا")}</a>
+          <a href="#whats-new">{t("What's new", "الجديد")}</a>
+        </nav>
+        <div className="public-actions">
+          <DisplayToggles {...display} />
+          <a
+            className="button primary"
+            href="/?demo=1"
+            aria-label={t("Try the demo", "جرّب العرض")}
+          >
+            <Icon name="demo" size={17} />
+            <span>{t("Try the demo", "جرّب العرض")}</span>
+          </a>
+        </div>
+      </header>
+
+      <section className="guide-hero">
+        <span className="eyebrow">{t("Guide", "الدليل")}</span>
+        <h1>
+          {t(
+            "Learn the essentials in ten minutes.",
+            "تعلّم الأساسيات في عشر دقائق.",
+          )}
+        </h1>
+        <p>
+          {t(
+            "Ten short chapters. Open one, follow the steps, try it in the demo and tick it off.",
+            "عشرة فصول قصيرة. افتح فصلًا واتبع الخطوات وجرّبه في العرض ثم علّمه كمكتمل.",
+          )}
+        </p>
+      </section>
+
+      <GuideContent lang={lang} />
 
       <footer className="public-footer">
         <span>

@@ -83,6 +83,10 @@ import {
   CircleCheckBig,
   TriangleAlert,
   MailCheck,
+  Paperclip,
+  Image as ImageIcon,
+  FileText,
+  Repeat,
 } from "lucide-react";
 const icons = {
   overview: LayoutDashboard,
@@ -173,6 +177,10 @@ const icons = {
   success: CircleCheckBig,
   alert: TriangleAlert,
   inbox: MailCheck,
+  paperclip: Paperclip,
+  image: ImageIcon,
+  file: FileText,
+  repeat: Repeat,
 };
 export const PICKER_ICONS = [
   "wallet",

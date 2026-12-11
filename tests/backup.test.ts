@@ -33,7 +33,7 @@ test("wrong passphrase, corruption, future versions, oversized payloads reject w
     /newer/,
   );
   await assert.rejects(
-    decryptBackup("x".repeat(21 * 1024 * 1024), "a long recovery passphrase"),
+    decryptBackup("x".repeat(49 * 1024 * 1024), "a long recovery passphrase"),
     /size/,
   );
   assert.equal(JSON.stringify(s), before);
