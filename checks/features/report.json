@@ -1,0 +1,178 @@
+{
+  "screens": [
+    {
+      "view": "recurring-attachments",
+      "width": 320,
+      "language": "en",
+      "theme": "light",
+      "palette": "evergreen",
+      "overflow": false,
+      "errors": [],
+      "violations": [],
+      "axe": false
+    },
+    {
+      "view": "recurring-attachments",
+      "width": 320,
+      "language": "en",
+      "theme": "dark",
+      "palette": "evergreen",
+      "overflow": false,
+      "errors": [],
+      "violations": [],
+      "axe": false
+    },
+    {
+      "view": "recurring-attachments",
+      "width": 320,
+      "language": "ar",
+      "theme": "light",
+      "palette": "evergreen",
+      "overflow": false,
+      "errors": [],
+      "violations": [],
+      "axe": false
+    },
+    {
+      "view": "recurring-attachments",
+      "width": 320,
+      "language": "ar",
+      "theme": "dark",
+      "palette": "evergreen",
+      "overflow": false,
+      "errors": [],
+      "violations": [],
+      "axe": false
+    },
+    {
+      "view": "recurring-attachments",
+      "width": 390,
+      "language": "en",
+      "theme": "light",
+      "palette": "evergreen",
+      "overflow": false,
+      "errors": [],
+      "violations": [],
+      "axe": true
+    },
+    {
+      "view": "recurring-attachments",
+      "width": 390,
+      "language": "en",
+      "theme": "dark",
+      "palette": "evergreen",
+      "overflow": false,
+      "errors": [],
+      "violations": [],
+      "axe": true
+    },
+    {
+      "view": "recurring-attachments",
+      "width": 390,
+      "language": "ar",
+      "theme": "light",
+      "palette": "evergreen",
+      "overflow": false,
+      "errors": [],
+      "violations": [],
+      "axe": true
+    },
+    {
+      "view": "recurring-attachments",
+      "width": 390,
+      "language": "ar",
+      "theme": "dark",
+      "palette": "evergreen",
+      "overflow": false,
+      "errors": [],
+      "violations": [],
+      "axe": true
+    },
+    {
+      "view": "recurring-attachments",
+      "width": 1440,
+      "language": "en",
+      "theme": "light",
+      "palette": "evergreen",
+      "overflow": false,
+      "errors": [],
+      "violations": [],
+      "axe": false
+    },
+    {
+      "view": "recurring-attachments",
+      "width": 1440,
+      "language": "en",
+      "theme": "dark",
+      "palette": "evergreen",
+      "overflow": false,
+      "errors": [],
+      "violations": [],
+      "axe": false
+    },
+    {
+      "view": "recurring-attachments",
+      "width": 1440,
+      "language": "ar",
+      "theme": "light",
+      "palette": "evergreen",
+      "overflow": false,
+      "errors": [],
+      "violations": [],
+      "axe": false
+    },
+    {
+      "view": "recurring-attachments",
+      "width": 1440,
+      "language": "ar",
+      "theme": "dark",
+      "palette": "evergreen",
+      "overflow": false,
+      "errors": [],
+      "violations": [],
+      "axe": false
+    }
+  ],
+  "flows": [
+    {
+      "flow": "REC/LED 390-en-light-evergreen",
+      "passed": true,
+      "detail": "Repeat defaults off; photo upload/preview/download and reload; edit, pause, resume, delete preserve purchase; manager create and validation passed"
+    },
+    {
+      "flow": "REC/LED 390-en-dark-evergreen",
+      "passed": true,
+      "detail": "Repeat defaults off; photo upload/preview/download and reload; edit, pause, resume, delete preserve purchase; manager create and validation passed"
+    },
+    {
+      "flow": "REC/LED 390-ar-light-evergreen",
+      "passed": true,
+      "detail": "Repeat defaults off; photo upload/preview/download and reload; edit, pause, resume, delete preserve purchase; manager create and validation passed"
+    },
+    {
+      "flow": "REC/LED 390-ar-dark-evergreen",
+      "passed": true,
+      "detail": "Repeat defaults off; photo upload/preview/download and reload; edit, pause, resume, delete preserve purchase; manager create and validation passed"
+    },
+    {
+      "flow": "REC/LED 1440-en-light-evergreen",
+      "passed": true,
+      "detail": "Repeat defaults off; photo upload/preview/download and reload; edit, pause, resume, delete preserve purchase; manager create and validation passed"
+    },
+    {
+      "flow": "REC/LED 1440-en-dark-evergreen",
+      "passed": true,
+      "detail": "Repeat defaults off; photo upload/preview/download and reload; edit, pause, resume, delete preserve purchase; manager create and validation passed"
+    },
+    {
+      "flow": "REC/LED 1440-ar-light-evergreen",
+      "passed": true,
+      "detail": "Repeat defaults off; photo upload/preview/download and reload; edit, pause, resume, delete preserve purchase; manager create and validation passed"
+    },
+    {
+      "flow": "REC/LED 1440-ar-dark-evergreen",
+      "passed": true,
+      "detail": "Repeat defaults off; photo upload/preview/download and reload; edit, pause, resume, delete preserve purchase; manager create and validation passed"
+    }
+  ]
+}

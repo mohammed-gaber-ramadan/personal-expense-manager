@@ -21,6 +21,11 @@
     }
   },
   {
+    "flow": "REC-01/02 LED-03 authenticated file and repeat UI",
+    "passed": true,
+    "detail": "Repeat defaults off; photo upload/preview/download and reload; edit, pause, resume, delete preserve purchase; manager create and validation passed"
+  },
+  {
     "flow": "Second device listed, then signed out remotely (API returns 401)",
     "passed": true,
     "devicesBefore": 2

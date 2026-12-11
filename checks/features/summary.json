@@ -1,0 +1,50 @@
+{
+  "version": "0.5.0-preview",
+  "branch": "feature/recurring-expenses-attachments",
+  "command": "npm run verify",
+  "passed": true,
+  "unit_integration_tests": 36,
+  "translation_keys": 326,
+  "baseline_screen_records": 188,
+  "feature_configurations": 120,
+  "states_per_feature_configuration": [
+    "Plan",
+    "New repeating record",
+    "Repeat in transaction entry",
+    "Receipt report",
+    "Image preview"
+  ],
+  "all_screen_configuration_records": 308,
+  "browser_flows": 27,
+  "server_flows": 7,
+  "layout_errors": 0,
+  "page_errors": 0,
+  "axe_violations": 0,
+  "widths": [
+    320,
+    390,
+    768,
+    1024,
+    1440
+  ],
+  "languages": [
+    "en",
+    "ar"
+  ],
+  "themes": [
+    "light",
+    "dark"
+  ],
+  "palettes": [
+    "evergreen",
+    "ocean",
+    "indigo",
+    "amber",
+    "graphite",
+    "rose"
+  ],
+  "environment": "Windows x64; Node 24.20.0; Next 16.5.1; installed Microsoft Edge via Playwright; synthetic data and local mail capture",
+  "real_devices": false,
+  "real_providers": false,
+  "published": false
+}

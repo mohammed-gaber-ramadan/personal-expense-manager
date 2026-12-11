@@ -2,6 +2,19 @@
 
 All notable changes. Versions follow `src/lib/release.ts`, which also feeds the in-app "What's new". Detailed notes live in `docs/releases/`.
 
+## [0.5.0] — 2026-12-11 — Repeats, receipts and an in-app guide
+
+Notes: [docs/releases/v0.5.0.md](docs/releases/v0.5.0.md)
+
+- REC-01/02: off-by-default Repeat in expense/income entry, next-date previews, end dates, explicit automatic posting and a create/edit/pause/resume/delete manager in Plan. Posted financial amounts and dates survive schedule edits and deletion.
+- LED-03: private image/PDF receipt uploads, thumbnails, previews, downloads and edit/remove controls; receipt list in Reports and attachment filter in Transactions.
+- BKP-01/02: encrypted archives and safety snapshots include file bytes; atomic file/ledger linking and restore; account deletion removes files. New SQLite migration `003_attachments.sql`.
+- English/Arabic and six palettes in light/dark; accessibility corrections for Plan contrast and long forms. Tests and limits in `docs/VERIFICATION.md`.
+- Fixed legacy account metadata preventing backup recovery. Older v1 archives without files remain readable.
+- GUIDE-01: "Guide & what's new" opens inside the app layout (sidebar, top bar, phone navigation, selected menu item) instead of leaving for the public page; chapter buttons act on the current workspace (the "Add a record" chapter opens the Add transaction form). The public `/guide/` page stays for visitors. "Add a record in seconds" now covers every option of the Add transaction form: type, recent category shortcuts, main/subcategory, transfer destination, refund original, account, date, payment method, Posted/Pending, payee/source, notes, labels, Repeat (how often, end date, preview), automatic posting and attachments. Fixed the untranslated "Source" label on income in Arabic.
+- The guide's "Add a record" chapter explains Payee (or Source for income), Notes and Labels as separate steps.
+- Merged into `main` locally after owner review; not pushed or published. Wider M1–M3 launch gates remain open.
+
 ## [0.4.0] — 2026-12-10 — Your colours, your currency
 
 Notes: [docs/releases/v0.4.0.md](docs/releases/v0.4.0.md)

@@ -180,9 +180,9 @@ Acceptance criteria: Create recurring expenses and income from scratch or from a
 
 Implementation tasks: schema and domain logic; server ownership and validation; UI and localization; regression coverage.
 
-Implementation update: Daily/weekly/monthly/yearly rules, integer intervals, start date, optional end/count domain fields, manual default and explicit auto-post written. Rule edit, from-existing, preview, end/count controls remain.
+Implementation update: Expense/income entry now offers Repeat (off by default), end date, manual confirmation by default and explicit auto-post. Plan supports create/edit/pause/resume/delete, custom intervals, next dates, short-month and leap-day explanations. Editing applies new dates from the workspace's current local date and preserves posted amounts/dates. Count remains a domain field without a UI control; complete M2 gate remains open.
 
-Verification evidence: 31st and leap-year core tests pass.
+Verification evidence: `tests/recurring-attachments.test.ts` covers first-record identity, no double posting, pending totals, month-end behavior and history-preserving edits. Full feature browser results are recorded in VERIFICATION.md.
 
 ## REC-02
 
@@ -194,9 +194,9 @@ Acceptance criteria: Build a recurring rules manager and due/upcoming list or ca
 
 Implementation tasks: schema and domain logic; server ownership and validation; UI and localization; regression coverage.
 
-Implementation update: Due/upcoming/overdue list, mark paid/received, skip/pause/resume, stable occurrence identity, shared transaction mutation and bounded one-shot worker written. Snooze, this/future edit and true concurrency/restart scenarios remain.
+Implementation update: Due/upcoming/overdue list, mark paid/received, skip, manager create/edit/pause/resume/delete, stable occurrence identity, shared transaction mutation and bounded one-shot worker implemented. Deleting a schedule keeps financial records and receipts. Snooze, occurrence-only edits, separate overdue section and true concurrency/restart scenarios remain. The existing generator is bounded at 600 slots; longer-lived rules still need cursor-based catch-up.
 
-Verification evidence: Retry domain test and SQLite uniqueness pass; simultaneous worker/API test pending.
+Verification evidence: Retry domain test, SQLite uniqueness, manager history and encrypted-rule roundtrip tests pass; simultaneous worker/API test remains pending. Browser flow evidence in VERIFICATION.md.
 
 ## PLAN-01
 
@@ -236,9 +236,9 @@ Acceptance criteria: Export a complete per-workspace backup file. Use a consiste
 
 Implementation tasks: schema and domain logic; server ownership and validation; UI and localization; regression coverage.
 
-Implementation update: Versioned authenticated encrypted envelope, manifest/inventory/counts, consistent aggregate export and formula-guarded CSV written. Fixture compatibility policy documented; package-dependent schema validation tests pending.
+Implementation update: Versioned authenticated encrypted envelope now includes content-validated attachment bytes and inventory/counts; missing or duplicate files fail export/restore. CSV includes file names as report data. Old v1 archives without files remain readable. Authenticated restore atomically replaces owned files with workspace data; its pre-restore snapshot includes old file bytes. Fixture compatibility policy documented; historical released archive fixture remains open.
 
-Verification evidence: Cryptographic canonical roundtrip passes. Complete export endpoint not yet tested.
+Verification evidence: `tests/attachments-api.test.ts` verifies authenticated export/restore, original file bytes, protected downloads, rollback on stale writes and attachment-inclusive safety snapshots. Existing recovery/crypto tests cover wrong passphrase, corruption and future versions.
 
 ## BKP-02
 
@@ -338,13 +338,15 @@ Verification evidence: Not yet run.
 
 Milestone: M4 | Priority: P1 | Dependencies: Previous milestone gate; shared financial and ownership invariants
 
-Status: Planned
+Status: In progress
 
 Acceptance criteria: Add split transactions with exact allocation totals, saved templates, quick duplicate, favorite categories, suggested recent payees, saved filters, and safe bulk recategorization, tagging and trash with a preview and undo where practical. Handle refunds against split allocations and retain source lineage. Add receipt attachments with upload limits, private ownership checks, thumbnails, delete controls, and matching backup/restore behavior.
 
 Implementation tasks: schema and domain logic; server ownership and validation; UI and localization; regression coverage.
 
-Verification evidence: Not yet run.
+Implementation update: Owner explicitly brought receipt attachments into the current feature branch. Expense/income/refund create/edit supports up to 5 JPG/PNG/WebP/GIF/PDF files, 5 MiB each and 25 MiB per workspace. Content allowlist, private ownership, thumbnails, image/PDF viewer, download, edit/remove, reports/ledger file filter and matching encrypted backup/restore implemented. Files reside in SQLite; demo files use isolated IndexedDB. Remaining LED-03 scope (splits, templates, favorites, saved filters and bulk actions) stays planned.
+
+Verification evidence: tests/recurring-attachments.test.ts and tests/attachments-api.test.ts; browser evidence and limits in VERIFICATION.md.
 
 ## PLAN-02
 
@@ -441,6 +443,18 @@ Acceptance criteria: Evaluate self-host distribution or paid hosted subscription
 Implementation tasks: schema and domain logic; server ownership and validation; UI and localization; regression coverage.
 
 Verification evidence: Not yet run.
+
+## GUIDE-01
+
+Milestone: M1 (supports FND-03 navigation and ONB-01 help) | Priority: P0 | Dependencies: FND-03 app shell, REC-01 entry Repeat, LED-03 attachments
+
+Status: Verified (local checks passed; owner reviewed on the branch and approved the merge on 2026-12-11; released in v0.5.0)
+
+Acceptance criteria: Signed-in and demo users open "Guide & what's new" from the sidebar and the phone menu as a page of the app: same sidebar, top bar, bottom navigation and selected menu item as other pages, address `?view=guide`, never the public marketing header. Chapter actions act on the current workspace (pages, or the Add transaction form) instead of opening the demo. The public `/guide/` page stays for visitors. The "Add a record in seconds" chapter documents every option of the Add transaction form, including Repeat (how often, end date, next-date preview, automatic posting) and attachments, in English and Arabic.
+
+Implementation tasks: shared `GuideContent` for public and in-app pages; `guide` app view and menu wiring; complete add-form chapter with labelled steps; container-query layout for the narrower app column; Arabic coverage check for guide texts; browser flow at desktop/phone, English/Arabic, light/dark with axe.
+
+Verification evidence: `npm run verify` passed on 2026-12-11; new browser flow "In-app guide (GUIDE-01)" in scripts/m1-browser-check.mjs; screenshots checks/m1/guide-in-app-*.png and checks/m1/app-guide-*.png; details in VERIFICATION.md. Real-device coverage not claimed.
 
 ## Latest verification correction
 

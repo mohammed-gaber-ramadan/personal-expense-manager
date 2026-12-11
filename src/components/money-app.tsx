@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { State, Transaction, Kind } from "@/lib/model";
-import { demoState } from "@/lib/demo";
+import type { State, Transaction, Kind, Attachment, Rule } from "@/lib/model";
+import { demoState, restoreDemoState } from "@/lib/demo";
 import {
   money,
   plainAmount,
@@ -21,7 +21,6 @@ import {
   incomeSources,
   spendingByMethod,
   largestExpenses,
-  upgradeState,
   SYSTEM_CATEGORIES,
 } from "@/lib/finance";
 import {
@@ -47,6 +46,14 @@ import { Appearance } from "./appearance";
 import { FlowChart, DonutChart } from "./charts";
 import { applyBrandIcon } from "@/lib/brand-icon";
 import { Callout } from "./callout";
+import { GuideContent } from "./guide";
+import {
+  AttachmentPicker,
+  AttachmentGallery,
+  AttachmentViewer,
+} from "./attachments";
+import { demoBackupFiles, demoRestoreFiles } from "@/lib/attachment-client";
+import { RuleForm, scheduleText, nextDates } from "./rule-form";
 import { timeZoneGroups, zoneLabel } from "@/lib/time-zones";
 import { applyAction } from "@/lib/actions";
 import { translate } from "@/lib/i18n";
@@ -61,8 +68,10 @@ type View =
   | "categories"
   | "reports"
   | "backups"
-  | "settings";
-const nav: View[] = [
+  | "settings"
+  | "guide";
+type NavView = Exclude<View, "guide">;
+const nav: NavView[] = [
   "overview",
   "transactions",
   "plan",
@@ -73,7 +82,14 @@ const nav: View[] = [
   "settings",
 ];
 const title = (v: string) => v.charAt(0).toUpperCase() + v.slice(1);
-const MENU_HINTS: Record<View, string> = {
+/** Page name shown in the heading and breadcrumb (English key for t()). */
+const pageName = (v: View) =>
+  v === "backups"
+    ? "Backups & restore"
+    : v === "guide"
+      ? "Guide & what's new"
+      : title(v);
+const MENU_HINTS: Record<NavView, string> = {
   overview: "Totals, trends and balances",
   transactions: "Every record, searchable",
   plan: "Bills, recurring and budgets",
@@ -112,6 +128,11 @@ export function MoneyApp() {
     [busy, setBusy] = useState(false),
     [more, setMore] = useState(false),
     [shownTheme, setShownTheme] = useState<"light" | "dark">("light"),
+    [viewer, setViewer] = useState<{
+      items: Attachment[];
+      index: number;
+      title?: string;
+    } | null>(null),
     [offline, setOffline] = useState(false),
     [limit, setLimit] = useState(20),
     [preview, setPreview] = useState<{
@@ -127,7 +148,8 @@ export function MoneyApp() {
   useEffect(() => {
     const params = new URLSearchParams(location.search);
     const v = params.get("view");
-    if (nav.includes(v as View)) setView(v as View);
+    // The guide is a page of the app too, so ?view=guide opens it inside the app layout.
+    if (nav.includes(v as NavView) || v === "guide") setView(v as View);
     setFilters(readFilters(params));
     const linkedMonth = /^\d{4}-\d{2}$/.test(params.get("month") || "")
       ? params.get("month")!
@@ -143,12 +165,21 @@ export function MoneyApp() {
     if (dateOk(params.get("from")) && dateOk(params.get("to")))
       setRange({ from: params.get("from")!, to: params.get("to")! });
     const loadDemo = () => {
+      let next: State;
       try {
         const raw = localStorage.getItem("pem-demo-v1");
-        setState(upgradeState(raw ? JSON.parse(raw) : demoState()));
+        next = restoreDemoState(
+          raw,
+          localStorage.getItem("pem-demo-repeats-v1") === "1",
+        );
       } catch {
-        setState(demoState());
+        next = demoState();
       }
+      setState(next);
+      try {
+        localStorage.setItem("pem-demo-v1", JSON.stringify(next));
+        localStorage.setItem("pem-demo-repeats-v1", "1");
+      } catch {}
       setMode("demo");
     };
     if (params.get("demo") === "1" || location.pathname.includes("/preview"))
@@ -357,7 +388,18 @@ export function MoneyApp() {
     setLimit(20);
   };
   function startDemo() {
-    setState(demoState());
+    let next: State;
+    try {
+      next = restoreDemoState(
+        localStorage.getItem("pem-demo-v1"),
+        localStorage.getItem("pem-demo-repeats-v1") === "1",
+      );
+      localStorage.setItem("pem-demo-v1", JSON.stringify(next));
+      localStorage.setItem("pem-demo-repeats-v1", "1");
+    } catch {
+      next = demoState();
+    }
+    setState(next);
     setMode("demo");
     history.replaceState(null, "", "?demo=1");
   }
@@ -490,7 +532,22 @@ export function MoneyApp() {
         />
       </span>
       <span className="transaction-name">
-        <strong>{tx.payee || t(title(tx.type))}</strong>
+        <strong>
+          <bdi>{tx.payee || t(title(tx.type))}</bdi>
+          {tx.ruleId && (
+            <span className="row-badge" title={t("Repeating")}>
+              <Icon name="repeat" size={12} />
+              <span className="sr-only">{t("Repeating")}</span>
+            </span>
+          )}
+          {!!tx.attachments?.length && (
+            <span className="row-badge" title={t("Attachments")}>
+              <Icon name="paperclip" size={12} />
+              {tx.attachments.length}
+              <span className="sr-only"> {t("Attachments")}</span>
+            </span>
+          )}
+        </strong>
         <small>
           {catName(tx.categoryId)} <span>·</span>{" "}
           {state.accounts.find((a) => a.id === tx.accountId)?.name}
@@ -657,15 +714,18 @@ export function MoneyApp() {
               )}
             </button>
           ))}
-          <a
-            className="nav-item nav-separated"
-            href="/guide/"
+          <button
+            className={
+              "nav-item nav-separated" + (view === "guide" ? " selected" : "")
+            }
+            onClick={() => go("guide")}
             aria-label={t("Guide & what's new")}
             title={t("Guide & what's new")}
+            aria-current={view === "guide" ? "page" : undefined}
           >
             <Icon name="book" />
             <span>{t("Guide & what's new")}</span>
-          </a>
+          </button>
         </nav>
         <div className="sidebar-bottom">
           <div className="privacy-card">
@@ -787,7 +847,7 @@ export function MoneyApp() {
                   : t("Personal workspace")}
               </div>
               <h1>
-                {t(view === "backups" ? "Backups & restore" : title(view))}
+                {t(pageName(view))}
                 <span className="heading-dot">.</span>
               </h1>
               <p>
@@ -801,6 +861,7 @@ export function MoneyApp() {
                     reports: "Your financial picture, in focus.",
                     backups: "Keep your money story safe.",
                     settings: "Manage your preferences.",
+                    guide: "Learn the essentials in ten minutes.",
                   }[view],
                 )}
               </p>
@@ -1369,6 +1430,14 @@ export function MoneyApp() {
                         {l}
                       </option>
                     ))}
+                  </select>
+                  <select
+                    aria-label={t("Attachments")}
+                    value={filters.files}
+                    onChange={(e) => setFilter({ files: e.target.value })}
+                  >
+                    <option value="all">{t("With or without files")}</option>
+                    <option value="with">{t("With receipts or files")}</option>
                   </select>
                   <select
                     aria-label={t("Status")}
@@ -1950,7 +2019,10 @@ export function MoneyApp() {
                     <button
                       className="icon-button"
                       aria-label={t("New recurring record")}
-                      onClick={() => setModal("rule")}
+                      onClick={() => {
+                        setTarget("");
+                        setModal("rule");
+                      }}
                     >
                       <Icon name="plus" />
                     </button>
@@ -2008,7 +2080,10 @@ export function MoneyApp() {
                     <Empty
                       title={t("No planned payments")}
                       text={t("Plan ahead, worry less.")}
-                      action={() => setModal("rule")}
+                      action={() => {
+                        setTarget("");
+                        setModal("rule");
+                      }}
                       button={t("New recurring record")}
                     />
                   )}
@@ -2037,29 +2112,147 @@ export function MoneyApp() {
                   </div>
                 </section>
               </div>
-              <section className="panel rules-panel">
+              <section
+                className="panel rules-panel"
+                id="recurring"
+                aria-labelledby="recurring-title"
+              >
                 <div className="panel-heading">
-                  <h2>{t("Recurring records")}</h2>
-                  <button className="button" onClick={() => setModal("rule")}>
+                  <div>
+                    <h2 id="recurring-title">{t("Repeating records")}</h2>
+                    <p>
+                      {t(
+                        "Expenses and income that repeat every day, week, month or year.",
+                      )}
+                    </p>
+                  </div>
+                  <button
+                    className="button primary"
+                    onClick={() => {
+                      setTarget("");
+                      setModal("rule");
+                    }}
+                  >
                     <Icon name="plus" size={16} />
-                    {t("New recurring record")}
+                    {t("New repeating record")}
                   </button>
                 </div>
-                {state.rules.map((r) => (
-                  <div className="rule-row" key={r.id}>
-                    <Icon name="refresh" />
-                    <strong>{r.name}</strong>
-                    <span>
-                      {t(title(r.unit) + "ly")} · {fmt(r.amount)}
-                    </span>
-                    <button
-                      className="button"
-                      onClick={() => act("pauseRule", { id: r.id }, false)}
-                    >
-                      {t(r.paused ? "Resume" : "Pause")}
-                    </button>
-                  </div>
-                ))}
+                {!state.rules.length && (
+                  <Empty
+                    title={t("Nothing repeats yet")}
+                    text={t(
+                      "Choose “Repeat” when you add an expense, or create a repeating record here.",
+                    )}
+                    action={() => {
+                      setTarget("");
+                      setModal("rule");
+                    }}
+                    button={t("New repeating record")}
+                  />
+                )}
+                <ul className="rule-list">
+                  {state.rules.map((r) => {
+                    const next = nextDates(
+                      r,
+                      current,
+                      1,
+                      state.occurrences
+                        .filter(
+                          (o) => o.ruleId === r.id && o.status !== "scheduled",
+                        )
+                        .map((o) => o.due),
+                    )[0];
+                    const ended = !next;
+                    const status = r.paused
+                      ? "Paused"
+                      : ended
+                        ? "Ended"
+                        : "Active";
+                    const posted = state.transactions.filter(
+                      (x) => x.ruleId === r.id && !x.trashed,
+                    ).length;
+                    return (
+                      <li className="rule-card" key={r.id}>
+                        <span className={"rule-icon " + r.type}>
+                          <Icon
+                            name={r.type === "income" ? "income" : "repeat"}
+                            size={18}
+                          />
+                        </span>
+                        <div className="rule-main">
+                          <strong>
+                            <bdi>{r.name}</bdi>
+                          </strong>
+                          <small className="muted">
+                            {scheduleText(t, r)} · {catName(r.categoryId)} ·{" "}
+                            {accountName(r.accountId)}
+                            {r.auto ? " · " + t("Automatic posting") : ""}
+                          </small>
+                          <small className="muted">
+                            {ended
+                              ? t("No more dates")
+                              : `${t("Next")}: ${dateText(next)}`}
+                            {r.end ? ` · ${t("Ends")} ${dateText(r.end)}` : ""}
+                            {posted ? ` · ${posted} ${t("posted")}` : ""}
+                          </small>
+                        </div>
+                        <div className="rule-side">
+                          <strong
+                            className={r.type === "income" ? "positive" : ""}
+                          >
+                            <bdi>{fmt(r.amount)}</bdi>
+                          </strong>
+                          <span
+                            className={"status-pill " + status.toLowerCase()}
+                          >
+                            {t(status)}
+                          </span>
+                        </div>
+                        <div className="row-actions">
+                          <button
+                            className="icon-button"
+                            aria-label={t("Edit") + " " + r.name}
+                            title={t("Edit")}
+                            onClick={() => {
+                              setTarget(r.id);
+                              setModal("rule");
+                            }}
+                          >
+                            <Icon name="edit" size={16} />
+                          </button>
+                          <button
+                            className="icon-button"
+                            aria-label={
+                              t(r.paused ? "Resume" : "Pause") + " " + r.name
+                            }
+                            title={t(r.paused ? "Resume" : "Pause")}
+                            onClick={() =>
+                              act("pauseRule", { id: r.id }, false)
+                            }
+                          >
+                            <Icon
+                              name={r.paused ? "play" : "pause"}
+                              size={16}
+                            />
+                          </button>
+                          <button
+                            className="icon-button"
+                            aria-label={
+                              t("Delete repeating record") + " " + r.name
+                            }
+                            title={t("Delete repeating record")}
+                            onClick={() => {
+                              setTarget(r.id);
+                              setModal("deleteRule");
+                            }}
+                          >
+                            <Icon name="trash" size={16} />
+                          </button>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
               </section>
             </>
           )}
@@ -2152,6 +2345,102 @@ export function MoneyApp() {
                   </table>
                 </div>
               </section>
+              {(() => {
+                const withFiles = recent.filter((x) => x.attachments?.length);
+                return (
+                  <section
+                    className="panel receipts-panel"
+                    aria-labelledby="receipts-title"
+                  >
+                    <div className="panel-heading">
+                      <div>
+                        <h2 id="receipts-title">
+                          <Icon name="paperclip" size={17} />{" "}
+                          {t("Receipts and files")}
+                        </h2>
+                        <p>
+                          {dateText(from)} – {dateText(to)} · {withFiles.length}{" "}
+                          {t("records")}
+                        </p>
+                      </div>
+                      <button
+                        className="text-button"
+                        onClick={() => go("transactions", { files: "with" })}
+                      >
+                        {t("Show in Transactions")}
+                        <Icon name="arrow" size={14} />
+                      </button>
+                    </div>
+                    {withFiles.length ? (
+                      <div className="report-table-wrap">
+                        <table className="receipts-table">
+                          <caption className="sr-only">
+                            {t("Receipts and files")}
+                          </caption>
+                          <thead>
+                            <tr>
+                              <th>{t("Date")}</th>
+                              <th>{t("Record")}</th>
+                              <th>{t("Amount")}</th>
+                              <th>{t("Files")}</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {withFiles.map((x) => (
+                              <tr key={x.id}>
+                                <td>{dateText(x.date)}</td>
+                                <td>
+                                  <button
+                                    className="text-button"
+                                    onClick={() => {
+                                      setEditing(x);
+                                      setModal("detail");
+                                    }}
+                                  >
+                                    <bdi>
+                                      {x.payee || catName(x.categoryId)}
+                                    </bdi>
+                                  </button>
+                                  <small className="muted">
+                                    {" "}
+                                    · {catName(x.categoryId)}
+                                  </small>
+                                </td>
+                                <td>
+                                  <bdi>{fmt(x.amount)}</bdi>
+                                </td>
+                                <td>
+                                  <AttachmentGallery
+                                    compact
+                                    mode={mode === "server" ? "server" : "demo"}
+                                    items={x.attachments!}
+                                    t={t}
+                                    lang={lang}
+                                    onOpen={(index) =>
+                                      setViewer({
+                                        items: x.attachments!,
+                                        index,
+                                        title: x.payee || catName(x.categoryId),
+                                      })
+                                    }
+                                  />
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    ) : (
+                      <Empty
+                        title={t("No receipts in this period")}
+                        text={t(
+                          "Attach a photo or PDF when you add or edit an expense.",
+                        )}
+                      />
+                    )}
+                  </section>
+                );
+              })()}
             </>
           )}
           {view === "backups" && (
@@ -2211,7 +2500,15 @@ export function MoneyApp() {
                       try {
                         let file;
                         if (mode === "demo")
-                          file = await encryptBackup(state, pass);
+                          file = await encryptBackup(
+                            state,
+                            pass,
+                            await demoBackupFiles(
+                              state.transactions.flatMap(
+                                (x) => x.attachments || [],
+                              ),
+                            ),
+                          );
                         else {
                           const r = await fetch("/api/backup/", {
                             method: "POST",
@@ -2288,8 +2585,8 @@ export function MoneyApp() {
                         const f = e.target.files?.[0];
                         setPreview(null);
                         if (f) {
-                          if (f.size > 20 * 1024 * 1024) {
-                            setError("Backup exceeds 20 MB.");
+                          if (f.size > 48 * 1024 * 1024) {
+                            setError("Backup exceeds 48 MB.");
                             return;
                           }
                           setBackupFile(await f.text());
@@ -2374,6 +2671,7 @@ export function MoneyApp() {
                                 JSON.stringify(state),
                               );
                               d.state.revision = state.revision + 1;
+                              await demoRestoreFiles(d.files);
                               localStorage.setItem(
                                 "pem-demo-v1",
                                 JSON.stringify(d.state),
@@ -2485,6 +2783,56 @@ export function MoneyApp() {
                   act("preferences", { ...p, palette }, false)
                 }
               />
+              <section
+                className="appearance settings-link-card"
+                aria-labelledby="settings-recurring"
+              >
+                <div>
+                  <h3 id="settings-recurring">
+                    <Icon name="repeat" size={17} /> {t("Repeating records")}
+                  </h3>
+                  <p>
+                    {state.rules.length
+                      ? t("{active} active · {paused} paused")
+                          .replace(
+                            "{active}",
+                            String(state.rules.filter((r) => !r.paused).length),
+                          )
+                          .replace(
+                            "{paused}",
+                            String(state.rules.filter((r) => r.paused).length),
+                          )
+                      : t("Nothing repeats yet")}
+                  </p>
+                </div>
+                <div className="card-actions">
+                  <button
+                    className="button"
+                    onClick={() => {
+                      setTarget("");
+                      setModal("rule");
+                    }}
+                  >
+                    <Icon name="plus" size={16} />
+                    {t("New repeating record")}
+                  </button>
+                  <button
+                    className="button primary"
+                    onClick={() => {
+                      go("plan");
+                      setTimeout(
+                        () =>
+                          document
+                            .getElementById("recurring")
+                            ?.scrollIntoView({ block: "start" }),
+                        50,
+                      );
+                    }}
+                  >
+                    {t("Manage repeating records")}
+                  </button>
+                </div>
+              </section>
               <div className="settings-security">
                 <h3>{t("Security & portability")}</h3>
                 <p className="muted">
@@ -2582,6 +2930,16 @@ export function MoneyApp() {
               )}
             </section>
           )}
+          {view === "guide" && (
+            <div className="guide-app">
+              <GuideContent
+                lang={lang}
+                onOpen={(target) =>
+                  target === "add" ? notification() : go(target)
+                }
+              />
+            </div>
+          )}
           <footer className="app-footer">
             <span>
               <Icon name="lock" size={12} />
@@ -2646,10 +3004,7 @@ export function MoneyApp() {
               false,
             )
           }
-          onSelect={(id) => {
-            if (id === "guide") location.assign("/guide/");
-            else go(id as View);
-          }}
+          onSelect={(id) => go(id as View)}
           items={[
             nav.slice(0, 3).map((v) => ({
               id: v,
@@ -2660,7 +3015,7 @@ export function MoneyApp() {
             })),
             nav.slice(3).map((v) => ({
               id: v,
-              label: t(v === "backups" ? "Backups & restore" : title(v)),
+              label: t(pageName(v)),
               hint: t(MENU_HINTS[v]),
               icon: v,
             })),
@@ -2685,6 +3040,17 @@ export function MoneyApp() {
               </div>
             ) : null
           }
+        />
+      )}
+      {viewer && (
+        <AttachmentViewer
+          mode={mode === "server" ? "server" : "demo"}
+          items={viewer.items}
+          start={viewer.index}
+          title={viewer.title}
+          t={t}
+          lang={lang}
+          onClose={() => setViewer(null)}
         />
       )}
       {toast && (
@@ -2720,6 +3086,7 @@ export function MoneyApp() {
       )}
       {modal && (
         <Modal
+          closeLabel={t("Close")}
           title={t(
             modal === "transaction"
               ? editing
@@ -2746,13 +3113,17 @@ export function MoneyApp() {
                           : modal === "budget"
                             ? "New budget"
                             : modal === "rule"
-                              ? "New recurring record"
-                              : modal === "onboarding"
-                                ? "Welcome to your workspace"
-                                : "Google Drive",
+                              ? target
+                                ? "Edit repeating record"
+                                : "New repeating record"
+                              : modal === "deleteRule"
+                                ? "Delete repeating record"
+                                : modal === "onboarding"
+                                  ? "Welcome to your workspace"
+                                  : "Google Drive",
           )}
           onClose={() => setModal(null)}
-          wide={["onboarding", "account", "category"].includes(modal)}
+          wide={["onboarding", "account", "category", "rule"].includes(modal)}
         >
           <>
             {modal === "transaction" && (
@@ -2761,6 +3132,8 @@ export function MoneyApp() {
                 existing={editing}
                 t={t}
                 busy={busy}
+                mode={mode === "server" ? "server" : "demo"}
+                dateText={dateText}
                 submit={(data) => act("transaction", data)}
               />
             )}{" "}
@@ -2813,6 +3186,68 @@ export function MoneyApp() {
                     </div>
                   ))}
                 </dl>
+                {(() => {
+                  const rule = state.rules.find((r) => r.id === editing.ruleId);
+                  return rule ? (
+                    <Callout
+                      tone="info"
+                      compact
+                      icon="repeat"
+                      title={scheduleText(t, rule)}
+                      actions={
+                        <button
+                          className="button"
+                          onClick={() => {
+                            setModal(null);
+                            go("plan");
+                            setTimeout(
+                              () =>
+                                document
+                                  .getElementById("recurring")
+                                  ?.scrollIntoView({ block: "start" }),
+                              50,
+                            );
+                          }}
+                        >
+                          {t("Manage repeating records")}
+                        </button>
+                      }
+                    >
+                      {rule.name} ·{" "}
+                      {rule.paused
+                        ? t("Paused")
+                        : (() => {
+                            const n = nextDates(rule, current, 1)[0];
+                            return n
+                              ? `${t("Next")}: ${dateText(n)}`
+                              : t("Ended");
+                          })()}
+                    </Callout>
+                  ) : null;
+                })()}
+                {!!editing.attachments?.length && (
+                  <section
+                    className="detail-attachments"
+                    aria-label={t("Attachments")}
+                  >
+                    <h4>
+                      <Icon name="paperclip" size={15} /> {t("Attachments")}
+                    </h4>
+                    <AttachmentGallery
+                      mode={mode === "server" ? "server" : "demo"}
+                      items={editing.attachments}
+                      t={t}
+                      lang={lang}
+                      onOpen={(index) =>
+                        setViewer({
+                          items: editing.attachments!,
+                          index,
+                          title: editing.payee || catName(editing.categoryId),
+                        })
+                      }
+                    />
+                  </section>
+                )}
                 <div className="detail-actions">
                   {["opening", "adjustment"].includes(editing.type) && (
                     <p className="muted">
@@ -2834,7 +3269,13 @@ export function MoneyApp() {
                         <button
                           className="button"
                           onClick={() => {
-                            setEditing({ ...editing, id: "", version: 1 });
+                            setEditing({
+                              ...editing,
+                              id: "",
+                              version: 1,
+                              ruleId: undefined,
+                              attachments: [],
+                            });
                             setModal("transaction");
                           }}
                         >
@@ -2917,7 +3358,55 @@ export function MoneyApp() {
                 submit={(data) => act("reassignCategory", data)}
               />
             )}
-            {["budget", "rule"].includes(modal) && (
+            {modal === "rule" && (
+              <RuleForm
+                key={target}
+                state={state}
+                id={target || undefined}
+                t={t}
+                busy={busy}
+                dateText={dateText}
+                submit={(data) => act(target ? "editRule" : "rule", data)}
+              />
+            )}
+            {modal === "deleteRule" &&
+              target &&
+              (() => {
+                const rule = state.rules.find((r) => r.id === target);
+                if (!rule) return null;
+                const posted = state.transactions.filter(
+                  (x) => x.ruleId === rule.id,
+                ).length;
+                return (
+                  <div className="entry-form">
+                    <Callout tone="warning" title={rule.name}>
+                      <p>
+                        {t(
+                          "Future dates of this schedule will no longer appear or be posted.",
+                        )}{" "}
+                        {posted > 0 &&
+                          t(
+                            "The {n} records already posted stay in your history, reports and backups.",
+                          ).replace("{n}", String(posted))}
+                      </p>
+                    </Callout>
+                    <div className="card-actions">
+                      <button className="button" onClick={() => setModal(null)}>
+                        {t("Keep it")}
+                      </button>
+                      <button
+                        className="button danger"
+                        disabled={busy}
+                        onClick={() => act("deleteRule", { id: rule.id })}
+                      >
+                        <Icon name="trash" size={16} />
+                        {t("Delete repeating record")}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })()}
+            {["budget"].includes(modal) && (
               <EntityForm
                 kind={modal}
                 state={state}
@@ -3019,12 +3508,14 @@ function Modal({
   children,
   onClose,
   wide = false,
+  closeLabel,
 }: {
   title: string;
   children: React.ReactNode;
   onClose: () => void;
   /** Wider dialog for two-column forms (onboarding preferences, account and category look). */
   wide?: boolean;
+  closeLabel: string;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -3041,6 +3532,7 @@ function Modal({
     <dialog
       ref={ref}
       className={"modal" + (wide ? " modal-wide" : "")}
+      aria-label={title}
       onCancel={(e) => {
         e.preventDefault();
         onClose();
@@ -3051,7 +3543,11 @@ function Modal({
     >
       <div className="modal-heading">
         <h2>{title}</h2>
-        <button className="icon-button" onClick={onClose} aria-label="Close">
+        <button
+          className="icon-button"
+          onClick={onClose}
+          aria-label={closeLabel}
+        >
           <Icon name="close" />
         </button>
       </div>
@@ -3065,12 +3561,16 @@ function TransactionForm({
   t,
   busy,
   submit,
+  mode,
+  dateText,
 }: {
   state: State;
   existing?: Transaction;
   t: (s: string) => string;
   busy: boolean;
   submit: (data: unknown) => Promise<boolean>;
+  mode: "demo" | "server";
+  dateText: (d: string) => string;
 }) {
   // Newest records first: used for last-used defaults and recent category shortcuts.
   const latest = state.transactions
@@ -3089,7 +3589,22 @@ function TransactionForm({
     ),
     [category, setCategory] = useState(existing?.categoryId || ""),
     [original, setOriginal] = useState(existing?.originalId || ""),
-    [formError, setFormError] = useState("");
+    [formError, setFormError] = useState(""),
+    // Duplicates start without files: a file belongs to exactly one record.
+    [files, setFiles] = useState<Attachment[]>(
+      existing?.id ? existing.attachments || [] : [],
+    ),
+    [uploading, setUploading] = useState(false),
+    // REC-01: a new record does not repeat unless the person chooses a frequency.
+    [repeat, setRepeat] = useState<"none" | Rule["unit"]>("none"),
+    [repeatEnd, setRepeatEnd] = useState(""),
+    [date, setDate] = useState(
+      existing?.date || today(state.preferences.timezone),
+    );
+  const canRepeat =
+    (type === "expense" || type === "income") && !existing?.ruleId;
+  const canAttach =
+    type === "expense" || type === "income" || type === "refund";
   const kind = type === "income" ? "income" : "expense";
   const cats = state.categories.filter((c) => !c.archived && c.type === kind);
   const name = (c: { name: string; nameAr: string }) =>
@@ -3127,6 +3642,7 @@ function TransactionForm({
       className="entry-form"
       onSubmit={async (e) => {
         e.preventDefault();
+        if (busy || uploading) return;
         setFormError("");
         const f = new FormData(e.currentTarget);
         try {
@@ -3164,6 +3680,16 @@ function TransactionForm({
               .filter(Boolean),
             originalId: type === "refund" ? original : undefined,
             status: String(f.get("status")),
+            attachments: canAttach ? files : [],
+            repeat:
+              canRepeat && repeat !== "none"
+                ? {
+                    unit: repeat,
+                    interval: 1,
+                    end: repeatEnd || undefined,
+                    auto: f.get("repeatAuto") === "on",
+                  }
+                : undefined,
           });
         } catch (e) {
           setFormError((e as Error).message);
@@ -3316,7 +3842,8 @@ function TransactionForm({
             name="date"
             type="date"
             required
-            defaultValue={existing?.date || today(state.preferences.timezone)}
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
           />
         </label>
       </div>
@@ -3396,6 +3923,106 @@ function TransactionForm({
           placeholder="personal, work…"
         />
       </label>
+      {canRepeat && (
+        <fieldset className="repeat-field">
+          <legend>
+            <Icon name="repeat" size={16} /> {t("Repeat")}
+          </legend>
+          <div className="form-grid">
+            <label>
+              {t("How often")}
+              <select
+                name="repeat"
+                value={repeat}
+                onChange={(e) => setRepeat(e.target.value as typeof repeat)}
+              >
+                <option value="none">{t("Does not repeat")}</option>
+                <option value="day">{t("Every day")}</option>
+                <option value="week">{t("Every week")}</option>
+                <option value="month">{t("Every month")}</option>
+                <option value="year">{t("Every year")}</option>
+              </select>
+            </label>
+            {repeat !== "none" && (
+              <label>
+                {t("Ends")} <small className="muted">· {t("Optional")}</small>
+                <input
+                  name="repeatEnd"
+                  type="date"
+                  min={date}
+                  value={repeatEnd}
+                  onChange={(e) => setRepeatEnd(e.target.value)}
+                />
+              </label>
+            )}
+          </div>
+          {repeat !== "none" && (
+            <>
+              <label className="check-row">
+                <input type="checkbox" name="repeatAuto" />
+                <span>
+                  <strong>{t("Post automatically on the due date")}</strong>
+                  <small className="muted">
+                    {t(
+                      "Off: each date waits in Plan for you to confirm or skip it.",
+                    )}
+                  </small>
+                </span>
+              </label>
+              <p className="schedule-preview" aria-live="polite">
+                <Icon name="repeat" size={16} />
+                <span>
+                  {t("This record is the first one. Next dates")}:{" "}
+                  {nextDates(
+                    {
+                      start: date,
+                      unit: repeat,
+                      interval: 1,
+                      end: repeatEnd || undefined,
+                    },
+                    date,
+                    4,
+                  )
+                    .slice(1)
+                    .map((d) => dateText(d))
+                    .join(" · ") || t("None (the schedule has ended)")}
+                  {repeat === "month" && Number(date.slice(8)) > 28 && (
+                    <> · {t("In shorter months it falls on the last day.")}</>
+                  )}
+                  {repeat === "year" && date.slice(5) === "02-29" && (
+                    <>
+                      {" "}
+                      ·{" "}
+                      {t(
+                        "In non-leap years, February 29 falls on February 28.",
+                      )}
+                    </>
+                  )}
+                  {" · "}
+                  {t("Manage it later in Plan → Repeating records.")}
+                </span>
+              </p>
+            </>
+          )}
+        </fieldset>
+      )}
+      {existing?.ruleId && (
+        <Callout tone="info" compact icon="repeat">
+          {t(
+            "This record belongs to a repeating schedule. Edit the schedule in Plan → Repeating records.",
+          )}
+        </Callout>
+      )}
+      {canAttach && (
+        <AttachmentPicker
+          mode={mode}
+          value={files}
+          onChange={setFiles}
+          onBusy={setUploading}
+          t={t}
+          lang={state.preferences.language}
+        />
+      )}
       {formError && (
         <Callout tone="error" compact title={t("Please check this")}>
           {t(formError)}
@@ -3404,7 +4031,7 @@ function TransactionForm({
       <button
         type="submit"
         className="button primary full save-button"
-        disabled={busy || !state.accounts.length}
+        disabled={busy || uploading || !state.accounts.length}
       >
         <Icon name="check" size={18} />
         {busy ? t("Saving…") : t("Save transaction")}

@@ -38,7 +38,7 @@ test("archive cryptography: unsupported future format and unsafe sizes are rejec
     /newer/,
   );
   await assert.rejects(
-    decryptArchive("x".repeat(21 * 1024 * 1024), "a long recovery passphrase"),
+    decryptArchive("x".repeat(49 * 1024 * 1024), "a long recovery passphrase"),
     /size/,
   );
   await assert.rejects(encryptArchive({}, "short"), /12 characters/);

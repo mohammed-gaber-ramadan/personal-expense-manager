@@ -1,6 +1,7 @@
 import { access, apiError, sameOrigin } from "@/lib/access";
 import { mutate } from "@/lib/db";
 import { applyAction } from "@/lib/actions";
+import { syncAttachments, trustedAttachments } from "@/lib/attachment-store";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export async function GET(req: Request) {
@@ -32,7 +33,15 @@ export async function POST(req: Request) {
     )
       throw Error("Invalid request.");
     const state = mutate(id, body.revision, body.key, body.action, (s) => {
+      // Validate and link files inside the same write transaction as the ledger.
+      if (body.action === "transaction" && body.data?.attachments)
+        body.data.attachments = trustedAttachments(
+          id,
+          body.data.attachments,
+          body.data.id,
+        );
       applyAction(s, body.action, body.data);
+      syncAttachments(id, s);
     });
     return Response.json({ state });
   } catch (e) {

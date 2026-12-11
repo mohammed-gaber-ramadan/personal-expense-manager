@@ -12,6 +12,8 @@ export interface LedgerFilters {
   status: string;
   min: string;
   max: string;
+  /** "with": only records that have receipts or files attached. */
+  files: string;
   sort: "date-desc" | "date-asc" | "amount-desc" | "amount-asc";
 }
 export const NO_FILTERS: LedgerFilters = {
@@ -24,6 +26,7 @@ export const NO_FILTERS: LedgerFilters = {
   status: "all",
   min: "",
   max: "",
+  files: "all",
   sort: "date-desc",
 };
 const SORTS = ["date-desc", "date-asc", "amount-desc", "amount-asc"];
@@ -112,6 +115,7 @@ export function filterLedger(
     )
       return false;
     if (f.label !== "all" && !x.labels.includes(f.label)) return false;
+    if (f.files === "with" && !x.attachments?.length) return false;
     if (!["all", "trash"].includes(f.status) && x.status !== f.status)
       return false;
     if (min !== null && x.amount < min) return false;

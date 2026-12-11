@@ -320,8 +320,11 @@ export function makeTransaction(
     },
   ];
   const now = new Date().toISOString();
+  // Browser forms include optional keys as undefined; do not overwrite ledger defaults with them.
+  const fields = Object.fromEntries(
+    Object.entries(input).filter(([, value]) => value !== undefined),
+  ) as typeof input;
   const t = {
-    id: crypto.randomUUID(),
     status: "posted" as const,
     currency: state.preferences.currency,
     payee: "",
@@ -331,7 +334,8 @@ export function makeTransaction(
     trashed: false,
     createdAt: now,
     updatedAt: now,
-    ...input,
+    ...fields,
+    id: input.id || crypto.randomUUID(),
     entries,
   };
   validateTransaction(state, t, input.id);
@@ -359,6 +363,7 @@ export function occurrences(state: State, until: string) {
     for (let i = 0; i < Math.min(r.count || 600, 600); i++) {
       const due = dueDate(r, i);
       if (due > until || (r.end && due > r.end)) break;
+      if (r.effectiveFrom && due < r.effectiveFrom) continue;
       const existing = state.occurrences.find(
         (o) => o.ruleId === r.id && o.due === due,
       );
@@ -381,13 +386,20 @@ export function postOccurrence(state: State, id: string) {
   if (!occurrence) throw Error("Occurrence not found.");
   if (occurrence.status !== "scheduled") return state;
   const { rule: r, due } = occurrence;
+  // A payment method archived since the rule was made is left off rather than blocking the posting.
+  const method = state.methods.find(
+    (m) =>
+      m.id === r.paymentMethodId && m.accountId === r.accountId && !m.archived,
+  );
   const t = makeTransaction(state, {
     type: r.type,
     amount: r.amount,
     accountId: r.accountId,
     categoryId: r.categoryId,
+    paymentMethodId: method?.id,
     date: occurrence.snoozedUntil || due,
     payee: r.name,
+    ruleId: r.id,
   });
   state.transactions.push(t);
   state.occurrences = state.occurrences.filter((o) => o.id !== id);
@@ -540,6 +552,9 @@ export function flowSeries(state: State, from: string, to: string) {
 }
 /** Adds records that later versions expect, without touching user data. */
 export function upgradeState(state: State) {
+  // Older account forms included a redundant opening field; the ledger is authoritative.
+  for (const account of state.accounts)
+    delete (account as Account & { opening?: number }).opening;
   if (!state.categories.some((c) => c.id === "uncategorized-income"))
     state.categories.push({
       id: "uncategorized-income",

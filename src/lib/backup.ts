@@ -1,8 +1,27 @@
-import { PALETTES, type State } from "./model";
+import {
+  PALETTES,
+  ATTACHMENT_TYPES,
+  ATTACHMENT_LIMITS,
+  type AttachmentType,
+  type State,
+} from "./model";
 import { z } from "zod";
 import { validDate, CURRENCY_CODES, plainAmount } from "./finance";
+import { sniffType } from "./attachment-types";
 import { encryptArchive, decryptArchive } from "./archive-crypto";
-export async function encryptBackup(state: State, passphrase: string) {
+/** File bytes of attachments, base64-encoded, carried inside the encrypted payload. */
+export interface BackupFile {
+  id: string;
+  type: AttachmentType;
+  data: string;
+}
+export async function encryptBackup(
+  state: State,
+  passphrase: string,
+  files: BackupFile[] = [],
+) {
+  validateState(state);
+  validateFiles(state, files);
   return encryptArchive(
     {
       manifest: {
@@ -16,10 +35,13 @@ export async function encryptBackup(state: State, passphrase: string) {
           "occurrences",
           "budgets",
           "preferences",
+          ...(files.length ? ["attachments"] : []),
         ],
         counts: counts(state),
+        ...(files.length ? { files: files.length } : {}),
       },
       state,
+      ...(files.length ? { files } : {}),
     },
     passphrase,
   );
@@ -34,11 +56,54 @@ export async function decryptBackup(file: string, passphrase: string) {
       JSON.stringify(decoded.manifest.counts)
   )
     throw Error("Record counts do not match the manifest.");
+  const files = validateFiles(decoded.state, decoded.files);
   return {
     state: decoded.state as State,
+    files,
     created: archive.created,
-    counts: counts(decoded.state),
+    counts: { ...counts(decoded.state), attachments: files.length },
   };
+}
+/**
+ * Every attachment named in the records must come with its bytes, of the stated type and size,
+ * checked by content. Archives from before attachments existed simply carry none.
+ */
+export function validateFiles(state: State, raw: unknown): BackupFile[] {
+  const list = z
+    .array(
+      z
+        .object({
+          id: z.string().min(1).max(100),
+          type: z.enum(ATTACHMENT_TYPES),
+          data: z
+            .string()
+            .max(Math.ceil((ATTACHMENT_LIMITS.fileBytes * 4) / 3) + 4),
+        })
+        .strict(),
+    )
+    .max(5000)
+    .parse(raw ?? []);
+  const byId = new Map(list.map((f) => [f.id, f]));
+  if (byId.size !== list.length) throw Error("Duplicate attachment IDs.");
+  const metas = state.transactions.flatMap((t) => t.attachments || []);
+  let total = 0;
+  for (const meta of metas) {
+    const f = byId.get(meta.id);
+    if (!f) throw Error("An attached file is missing from the backup.");
+    const bytes = Uint8Array.from(atob(f.data), (c) => c.charCodeAt(0));
+    if (
+      bytes.length !== meta.size ||
+      sniffType(bytes) !== meta.type ||
+      f.type !== meta.type
+    )
+      throw Error("An attached file in the backup is damaged.");
+    total += bytes.length;
+  }
+  if (total > ATTACHMENT_LIMITS.workspaceBytes)
+    throw Error("Attachments in the backup exceed the storage limit.");
+  if (byId.size !== metas.length)
+    throw Error("The backup contains files that no record uses.");
+  return list;
 }
 export function counts(s: State) {
   return {
@@ -80,6 +145,8 @@ const shape = z
           color: z.string().regex(/^#[a-fA-F0-9]{6}$/),
           icon: str,
           archived: z.boolean(),
+          // Read archives produced by the older account form; opening entries hold the balance.
+          opening: z.number().int().nonnegative().optional(),
         })
         .strict(),
     ),
@@ -133,6 +200,24 @@ const shape = z
           labels: z.array(str),
           originalId: ident.optional(),
           direction: z.enum(["increase", "decrease"]).optional(),
+          ruleId: ident.optional(),
+          attachments: z
+            .array(
+              z
+                .object({
+                  id: ident,
+                  name: z.string().min(1).max(200),
+                  type: z.enum(ATTACHMENT_TYPES),
+                  size: z
+                    .number()
+                    .int()
+                    .positive()
+                    .max(ATTACHMENT_LIMITS.fileBytes),
+                })
+                .strict(),
+            )
+            .max(ATTACHMENT_LIMITS.perRecord)
+            .optional(),
           entries: z
             .array(z.object({ accountId: ident, amount: amt }).strict())
             .length(2),
@@ -159,6 +244,8 @@ const shape = z
           paused: z.boolean(),
           end: date.optional(),
           count: z.number().int().positive().max(600).optional(),
+          paymentMethodId: ident.optional(),
+          effectiveFrom: date.optional(),
         })
         .strict(),
     ),
@@ -191,6 +278,8 @@ const shape = z
   .strict();
 export function validateState(raw: unknown): asserts raw is State {
   const s = shape.parse(raw);
+  for (const account of (raw as State).accounts)
+    delete (account as typeof account & { opening?: number }).opening;
   new Intl.DateTimeFormat("en", { timeZone: s.preferences.timezone });
   for (const list of [
     s.accounts,
@@ -275,8 +364,23 @@ export function validateState(raw: unknown): asserts raw is State {
     }
   }
   for (const r of s.rules)
-    if (!accounts.has(r.accountId) || cats.get(r.categoryId)?.type !== r.type)
+    if (
+      !accounts.has(r.accountId) ||
+      cats.get(r.categoryId)?.type !== r.type ||
+      (r.paymentMethodId &&
+        !s.methods.some(
+          (m) => m.id === r.paymentMethodId && m.accountId === r.accountId,
+        ))
+    )
       throw Error("Invalid recurring rule.");
+  const fileIds = new Set<string>();
+  for (const t of s.transactions) {
+    if (t.ruleId && !s.rules.some((r) => r.id === t.ruleId)) delete t.ruleId;
+    for (const a of t.attachments || []) {
+      if (fileIds.has(a.id)) throw Error("Duplicate attachment IDs.");
+      fileIds.add(a.id);
+    }
+  }
   const slots = new Set();
   for (const o of s.occurrences) {
     const slot = o.ruleId + o.due;
@@ -311,6 +415,7 @@ export function csv(state: State, transactions = state.transactions) {
         "Payee",
         "Notes",
         "Status",
+        "Attachments",
       ],
       ...transactions
         .filter((t) => !t.trashed)
@@ -324,6 +429,7 @@ export function csv(state: State, transactions = state.transactions) {
           t.payee,
           t.notes,
           t.status,
+          (t.attachments || []).map((a) => a.name).join("; "),
         ]),
     ]
       .map((r) => r.map(safe).join(","))

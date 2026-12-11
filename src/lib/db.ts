@@ -186,6 +186,7 @@ export function deleteWorkspaceData(userId: string) {
       "backup_schedule",
       "integration",
       "restore_snapshot",
+      "attachment",
       "idempotency",
       "audit_event",
     ])

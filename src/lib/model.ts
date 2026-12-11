@@ -54,6 +54,10 @@ export interface Transaction {
   originalId?: string;
   /** Balance adjustments only: whether the account balance goes up or down. */
   direction?: "increase" | "decrease";
+  /** The repeating rule this record belongs to (created from it, or the record that started it). */
+  ruleId?: string;
+  /** Receipts and files kept with the record (bytes are stored separately, owned by the workspace). */
+  attachments?: Attachment[];
   entries: Entry[];
   version: number;
   trashed: boolean;
@@ -74,7 +78,31 @@ export interface Rule {
   paused: boolean;
   end?: string;
   count?: number;
+  /** How each posted record is paid (optional; dropped if the method is archived). */
+  paymentMethodId?: string;
+  /** Schedule edits only generate new dates from this local posting date onward. */
+  effectiveFrom?: string;
 }
+export const ATTACHMENT_TYPES = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+  "application/pdf",
+] as const;
+export type AttachmentType = (typeof ATTACHMENT_TYPES)[number];
+export interface Attachment {
+  id: string;
+  name: string;
+  type: AttachmentType;
+  size: number;
+}
+/** Limits for receipts and files (LED-03). */
+export const ATTACHMENT_LIMITS = {
+  fileBytes: 5 * 1024 * 1024,
+  perRecord: 5,
+  workspaceBytes: 25 * 1024 * 1024,
+};
 export interface Occurrence {
   id: string;
   ruleId: string;

@@ -1,5 +1,5 @@
 /** Product version and "What's new" history shown in the guide and on the home page. */
-export const VERSION = "0.4.0";
+export const VERSION = "0.5.0";
 export const RELEASE_STAGE = {
   en: "Preview — not yet publicly launched",
   ar: "نسخة تجريبية — لم تُطلق للعامة بعد",
@@ -13,6 +13,36 @@ export interface Release {
 }
 
 export const RELEASES: Release[] = [
+  {
+    version: "0.5.0",
+    date: "2026-12-11",
+    title: {
+      en: "Repeats, receipts and an in-app guide",
+      ar: "التكرار والإيصالات ودليل داخل التطبيق",
+    },
+    items: [
+      {
+        en: "Repeat is off by default when adding an expense or income. Choose a schedule and review its next dates.",
+        ar: "التكرار مُغلق افتراضيًا عند إضافة مصروف أو دخل. اختر جدولًا وراجع المواعيد القادمة.",
+      },
+      {
+        en: "Create, edit, pause, resume or delete repeating records in Plan. Posted purchases keep their amounts and dates.",
+        ar: "أنشئ السجلات المتكررة وعدّلها وأوقفها مؤقتًا واستأنفها أو احذفها من التخطيط. تحتفظ المشتريات المسجلة بمبالغها وتواريخها.",
+      },
+      {
+        en: "Attach images or PDFs, preview and download them, or remove them when editing a record. Encrypted backups include the files.",
+        ar: "أرفق صورًا أو ملفات PDF، وعاينها ونزّلها أو أزلها عند تعديل السجل. تشمل النسخ الاحتياطية المشفرة الملفات.",
+      },
+      {
+        en: "The guide now opens inside the app with your menu, and its “Add a record” chapter explains every option of the form, including Repeat and attachments.",
+        ar: "يفتح الدليل الآن داخل التطبيق مع قائمتك، ويشرح فصل «أضف سجلًا» كل خيارات النموذج، ومنها التكرار والمرفقات.",
+      },
+      {
+        en: "The income form's Source label now appears in Arabic too.",
+        ar: "يظهر حقل «المصدر» في نموذج الدخل باللغة العربية أيضًا.",
+      },
+    ],
+  },
   {
     version: "0.4.0",
     date: "2026-12-10",
