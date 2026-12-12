@@ -1,5 +1,17 @@
 # Verification — December 9, 2026
 
+## AUTH-01 — Google sign-in recovery, December 12, 2026
+
+On `feature/google-signin-recovery`, cancelling Google signup returns to signup. An expired callback opens sign-in. Both forms offer email, and an existing email account gets instructions to connect Google in Settings. English and Arabic messages update when the language changes. The sign-in provider and Settings now both require a client ID and secret.
+
+The production build, 40 unit/integration tests, 330 translation keys and Craft Anything rebuild check passed. A separate Edge check found zero horizontal overflows or automated accessibility violations across 24 combinations of English/Arabic, light/dark and six palettes, using phone, tablet and laptop/desktop dimensions. A partial Google configuration showed the email fallback through the actual sign-in endpoint.
+
+`npm run verify` passed. The browser report recorded 328 screen checks and 48 flows with zero failures, including cancellation in both languages and display modes at 320, 390, 768, 1024 and 1440 px. See `checks/m1/report.json` and `checks/server-browser-report.json`.
+
+The local server fixture exercises the normal OAuth start and callback, intercepting Google's authorization page with a synthetic cancellation. It checks that signup cancellation keeps the original form, a stale request leaves the workspace protected, and cancelling a password-confirmed link keeps email sign-in available. All nine authenticated server flows passed using isolated SQLite and local email capture. A live Google sign-in and successful link/unlink still require provider credentials.
+
+Windows checkout rules now match the formatter's line endings for source and test files. Local main matched the cached origin/main. GitHub was unreachable from the build environment, so remote freshness and pull-request creation remain open.
+
 M0 is locally verified. M1–M3 remain in progress; public launch is not ready. All records are synthetic.
 
 ## Passed

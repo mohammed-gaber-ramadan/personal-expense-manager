@@ -56,6 +56,8 @@ Milestone: M1 | Priority: P0 | Dependencies: Previous milestone gate; shared fin
 
 Status: In progress (Google parts blocked on owner-provided OAuth credentials)
 
+Local recovery increment (2026-12-12): cancelled Google authorization returns to the originating form, stale callbacks return to sign-in, and existing-account conflicts explain the Settings linking path in English and Arabic. Live Google approval and successful identity linking still require a configured provider.
+
 Acceptance criteria: Implement signup and signin with **Continue with Google** for Gmail or other Google accounts, and signup and signin with email and password. Include email verification, password reset with expiring single-use tokens, signout, protected routes, session expiry and revocation, accessible form feedback, and rate limits. Handle denied or stale Google consent and duplicate email safely. Link or unlink signin methods through explicit authenticated confirmation and verified identity, prevent orphaning the account, and test existing email-password users who later connect Google. Keep Drive linking separate.
 
 Implementation tasks: schema and domain logic; server ownership and validation; UI and localization; regression coverage.

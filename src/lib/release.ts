@@ -22,6 +22,10 @@ export const RELEASES: Release[] = [
     },
     items: [
       {
+        en: "If Google sign-in is cancelled or expires, you can retry or continue with email. Existing accounts get directions for connecting Google in Settings.",
+        ar: "إذا ألغيت تسجيل الدخول باستخدام Google أو انتهت صلاحية الطلب، يمكنك المحاولة مجددًا أو المتابعة بالبريد الإلكتروني. وتظهر للحسابات الحالية إرشادات لربط Google من الإعدادات.",
+      },
+      {
         en: "Repeat is off by default when adding an expense or income. Choose a schedule and review its next dates.",
         ar: "التكرار مُغلق افتراضيًا عند إضافة مصروف أو دخل. اختر جدولًا وراجع المواعيد القادمة.",
       },

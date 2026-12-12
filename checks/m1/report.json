@@ -3403,6 +3403,106 @@
   ],
   "flows": [
     {
+      "flow": "AUTH-01 cancelled Google sign-in at 320/en/light",
+      "passed": true,
+      "detail": "Translated recovery notice and usable email form"
+    },
+    {
+      "flow": "AUTH-01 cancelled Google sign-in at 320/en/dark",
+      "passed": true,
+      "detail": "Translated recovery notice and usable email form"
+    },
+    {
+      "flow": "AUTH-01 cancelled Google sign-in at 320/ar/light",
+      "passed": true,
+      "detail": "Translated recovery notice and usable email form"
+    },
+    {
+      "flow": "AUTH-01 cancelled Google sign-in at 320/ar/dark",
+      "passed": true,
+      "detail": "Translated recovery notice and usable email form"
+    },
+    {
+      "flow": "AUTH-01 cancelled Google sign-in at 390/en/light",
+      "passed": true,
+      "detail": "Translated recovery notice and usable email form"
+    },
+    {
+      "flow": "AUTH-01 cancelled Google sign-in at 390/en/dark",
+      "passed": true,
+      "detail": "Translated recovery notice and usable email form"
+    },
+    {
+      "flow": "AUTH-01 cancelled Google sign-in at 390/ar/light",
+      "passed": true,
+      "detail": "Translated recovery notice and usable email form"
+    },
+    {
+      "flow": "AUTH-01 cancelled Google sign-in at 390/ar/dark",
+      "passed": true,
+      "detail": "Translated recovery notice and usable email form"
+    },
+    {
+      "flow": "AUTH-01 cancelled Google sign-in at 768/en/light",
+      "passed": true,
+      "detail": "Translated recovery notice and usable email form"
+    },
+    {
+      "flow": "AUTH-01 cancelled Google sign-in at 768/en/dark",
+      "passed": true,
+      "detail": "Translated recovery notice and usable email form"
+    },
+    {
+      "flow": "AUTH-01 cancelled Google sign-in at 768/ar/light",
+      "passed": true,
+      "detail": "Translated recovery notice and usable email form"
+    },
+    {
+      "flow": "AUTH-01 cancelled Google sign-in at 768/ar/dark",
+      "passed": true,
+      "detail": "Translated recovery notice and usable email form"
+    },
+    {
+      "flow": "AUTH-01 cancelled Google sign-in at 1024/en/light",
+      "passed": true,
+      "detail": "Translated recovery notice and usable email form"
+    },
+    {
+      "flow": "AUTH-01 cancelled Google sign-in at 1024/en/dark",
+      "passed": true,
+      "detail": "Translated recovery notice and usable email form"
+    },
+    {
+      "flow": "AUTH-01 cancelled Google sign-in at 1024/ar/light",
+      "passed": true,
+      "detail": "Translated recovery notice and usable email form"
+    },
+    {
+      "flow": "AUTH-01 cancelled Google sign-in at 1024/ar/dark",
+      "passed": true,
+      "detail": "Translated recovery notice and usable email form"
+    },
+    {
+      "flow": "AUTH-01 cancelled Google sign-in at 1440/en/light",
+      "passed": true,
+      "detail": "Translated recovery notice and usable email form"
+    },
+    {
+      "flow": "AUTH-01 cancelled Google sign-in at 1440/en/dark",
+      "passed": true,
+      "detail": "Translated recovery notice and usable email form"
+    },
+    {
+      "flow": "AUTH-01 cancelled Google sign-in at 1440/ar/light",
+      "passed": true,
+      "detail": "Translated recovery notice and usable email form"
+    },
+    {
+      "flow": "AUTH-01 cancelled Google sign-in at 1440/ar/dark",
+      "passed": true,
+      "detail": "Translated recovery notice and usable email form"
+    },
+    {
       "flow": "LED-02 deep link restores amount range, sort and label filters",
       "passed": true,
       "detail": "3 rows between 500 and 1000, URL ?view=transactions&demo=1&month=2026-12&min=500&max=1000&sort=date-asc"
@@ -3480,7 +3580,7 @@
     {
       "flow": "Site icon: favicon, SVG icon, apple touch icon and manifest are linked and served",
       "passed": true,
-      "detail": "/manifest.webmanifest, /favicon.ico, /icon.svg, /apple-touch-icon.png, data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2215%22%20fill%3D%22%23296b56%22%2F%3E%3Cg%20transform%3D%22translate(12%2012)%20scale(1.6667)%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20width%3D%2218%22%20height%3D%2218%22%20x%3D%223%22%20y%3D%223%22%20rx%3D%222%22%2F%3E%3Cpath%20d%3D%22M3%209a2%202%200%200%201%202-2h14a2%202%200%200%201%202%202%22%2F%3E%3Cpath%20d%3D%22M3%2011h3c.8%200%201.6.3%202.1.9l1.1.9c1.6%201.6%204.1%201.6%205.7%200l1.1-.9c.5-.5%201.3-.9%202.1-.9H21%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"
+      "detail": "/manifest.webmanifest, /favicon.ico, /icon.svg, /apple-touch-icon.png"
     },
     {
       "flow": "Settings: full time-zone list, saved choice, themed drop-down arrows, tab icon matches logo colour",

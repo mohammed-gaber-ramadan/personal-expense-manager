@@ -86,6 +86,33 @@ try {
           (l) => document.documentElement.lang === l,
           language,
         );
+        await flow(
+          `AUTH-01 cancelled Google sign-in at ${width}/${language}/${theme}`,
+          async () => {
+            await page.goto(base + "/signin/?error=access_denied");
+            const alert = page.getByRole("alert");
+            await alert
+              .getByText(language === "ar" ? /تم إلغاء/ : /was cancelled/)
+              .waitFor();
+            await page
+              .locator('input[name="email"]')
+              .fill("recovery@example.test");
+            const violations = (
+              await new AxeBuilder({ page })
+                .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+                .analyze()
+            ).violations;
+            if (violations.length)
+              throw Error(violations.map((v) => v.id).join(", "));
+            if (
+              await page.evaluate(
+                () => document.documentElement.scrollWidth > innerWidth + 1,
+              )
+            )
+              throw Error("Recovery form overflows viewport");
+            return "Translated recovery notice and usable email form";
+          },
+        );
         for (const view of views) {
           await page.goto(`${base}/?demo=1&view=${view}`);
           await page.locator("h1").first().waitFor();

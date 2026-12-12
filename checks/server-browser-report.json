@@ -1,5 +1,9 @@
 [
   {
+    "flow": "Cancelled Google signup and stale callback recover to email with no session",
+    "passed": true
+  },
+  {
     "flow": "onboarding dialog fits 1280×720 with its main button visible",
     "passed": true
   },
@@ -24,6 +28,10 @@
     "flow": "REC-01/02 LED-03 authenticated file and repeat UI",
     "passed": true,
     "detail": "Repeat defaults off; photo upload/preview/download and reload; edit, pause, resume, delete preserve purchase; manager create and validation passed"
+  },
+  {
+    "flow": "Declining Google in Settings preserves the existing email sign-in method",
+    "passed": true
   },
   {
     "flow": "Second device listed, then signed out remotely (API returns 401)",

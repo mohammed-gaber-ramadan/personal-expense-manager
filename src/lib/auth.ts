@@ -56,15 +56,17 @@ function createAuth() {
       sendVerificationEmail: async ({ user, url }) =>
         send(user.email, "Verify your email", url),
     },
-    socialProviders: process.env.GOOGLE_CLIENT_ID
-      ? {
-          google: {
-            clientId: process.env.GOOGLE_CLIENT_ID,
-            clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
-            prompt: "select_account",
-          },
-        }
-      : {},
+    onAPIError: { errorURL: "/signin/" },
+    socialProviders:
+      process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET
+        ? {
+            google: {
+              clientId: process.env.GOOGLE_CLIENT_ID,
+              clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+              prompt: "select_account",
+            },
+          }
+        : {},
     account: {
       accountLinking: {
         enabled: true,
