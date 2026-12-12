@@ -2,7 +2,7 @@
 
 A mobile-first bilingual finance application with Next.js, React, TypeScript, Better Auth and SQLite on Node 24 LTS. **M0 is locally verified; full public-launch scope is still in progress.** No external account was created or site published.
 
-**Current release: v0.5.0** (11 December 2026) — repeating expenses and income, private image/PDF receipts and an in-app guide. See [CHANGELOG.md](CHANGELOG.md), [docs/releases/v0.5.0.md](docs/releases/v0.5.0.md) and [feature delivery](docs/REPEAT-ATTACHMENTS.md). The guide (inside the app, or `/guide/` for visitors) shows the same history. No additional deployment secrets; migration `003_attachments.sql` applies automatically on first database access.
+**Current release: v0.5.1** (12 December 2026) — Google sign-in recovery in English and Arabic. See the [release notes](docs/releases/v0.5.1.md) and [changelog](CHANGELOG.md). The guide shows the same history in the app and at `/guide/`.
 
 Every change follows [docs/GOVERNANCE.md](docs/GOVERNANCE.md) (feature branch first, AI model suited to the task, same look and themes in light/dark, responsive, no broken workflows, English/Arabic guide updates, feature and full-system tests with bugs fixed, a final result report, owner review before merge).
 
