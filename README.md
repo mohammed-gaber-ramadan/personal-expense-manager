@@ -4,7 +4,7 @@ A mobile-first bilingual finance application with Next.js, React, TypeScript, Be
 
 **Current release: v0.5.0** (11 December 2026) — repeating expenses and income, private image/PDF receipts and an in-app guide. See [CHANGELOG.md](CHANGELOG.md), [docs/releases/v0.5.0.md](docs/releases/v0.5.0.md) and [feature delivery](docs/REPEAT-ATTACHMENTS.md). The guide (inside the app, or `/guide/` for visitors) shows the same history. No additional deployment secrets; migration `003_attachments.sql` applies automatically on first database access.
 
-Every change follows [docs/GOVERNANCE.md](docs/GOVERNANCE.md) (feature branch, English/Arabic, light/dark, responsive, `npm run verify`, owner review before merge).
+Every change follows [docs/GOVERNANCE.md](docs/GOVERNANCE.md) (feature branch first, AI model suited to the task, same look and themes in light/dark, responsive, no broken workflows, English/Arabic guide updates, feature and full-system tests with bugs fixed, a final result report, owner review before merge).
 
 ## Run locally
 
