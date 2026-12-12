@@ -2,6 +2,10 @@
 
 A mobile-first bilingual finance application with Next.js, React, TypeScript, Better Auth and SQLite on Node 24 LTS. **M0 is locally verified; full public-launch scope is still in progress.** No external account was created or site published.
 
+[![Download the latest release](https://img.shields.io/badge/Download-Latest%20release-2ea44f?style=for-the-badge)](https://github.com/mohammed-gaber-ramadan/personal-expense-manager/releases)
+
+Open **Assets** on the newest release to download the source archive.
+
 **Current release: v0.5.1** (12 December 2026) — Google sign-in recovery in English and Arabic. See the [release notes](docs/releases/v0.5.1.md) and [changelog](CHANGELOG.md). The guide shows the same history in the app and at `/guide/`.
 
 Every change follows [docs/GOVERNANCE.md](docs/GOVERNANCE.md) (feature branch first, AI model suited to the task, same look and themes in light/dark, responsive, no broken workflows, English/Arabic guide updates, feature and full-system tests with bugs fixed, a final result report, owner review before merge).
