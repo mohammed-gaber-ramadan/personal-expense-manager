@@ -1,5 +1,11 @@
 # Product contract
 
+## Addendum — paid-feature planning (2026-12-11)
+
+The owner requested paid-feature recommendations be added under EXP-03. [PAID-PLANS.md](PAID-PLANS.md) and EXP-03-01–19 in [BACKLOG.md](BACKLOG.md) define the proposed Free/Plus/Premium boundaries and evaluation gates. All paid items remain M6/P3/Planned: the first proposed Plus bundle is more storage plus managed cloud backups, automatic monthly PDF/XLSX reports, and a reviewed Zakat calculator/Hijri calendar. Bank connections and receipt OCR are later Premium candidates; the remaining recommendations are separately tracked.
+
+Basic tracking, transaction CSV, encrypted portable backups and restore remain free, as do own-Drive backups and email/in-app reminders when their existing work ships. All editions retain full data export and recovery after cancellation; no existing launch or M4/M5 scope is moved behind a paywall. Pricing, provider, quotas, recovery windows and Zakat methodology remain undecided. This addendum updates planning only, preserving the original assignment below.
+
 Original finance application. Next.js App Router, React, TypeScript, Better Auth, better-sqlite3, Node 24 LTS. Server deployment is required for real accounts; out/ is a synthetic browser-only preview, never a production database. Branding uses NEXT_PUBLIC_APP_NAME.
 
 # Craft Anything build prompt — Personal Expense Manager

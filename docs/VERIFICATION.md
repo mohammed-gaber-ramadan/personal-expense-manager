@@ -12,6 +12,23 @@ The local server fixture exercises the normal OAuth start and callback, intercep
 
 Windows checkout rules now match the formatter's line endings for source and test files. Local main matched the cached origin/main. GitHub was unreachable from the build environment, so remote freshness and pull-request creation remain open.
 
+## Paid-feature roadmap addition — December 11, 2026 (EXP-03)
+
+Branch: feature/paid-roadmap. Documentation-only change: PRODUCT, ROADMAP, BACKLOG, PAID-PLANS, README and CHANGELOG. No UI, financial logic, authentication, migration, dependency, secret, quota, price or billing change. The existing v0.5.0 application is preserved. No merge, commit, push, release or deployment performed.
+
+All supplied recommendations are recorded as EXP-03-01–19 (including a billing prerequisite), M6/P3/Planned. Each has plan assignment, dependencies, acceptance criteria, implementation tasks and evidence state. First proposed Plus bundle: storage/managed backup, automatic monthly PDF/XLSX reports, Zakat/Hijri tools. Later Premium candidates include bank connections/OCR. Free tracking, CSV and encrypted backup/restore remain protected; own-Drive and email/in-app reminders retain their original free scope but are not newly implemented here.
+
+Checks this turn:
+
+- A focused document consistency check passed: all 19 unique child IDs have every required field; product, roadmap, plan and README cross-references exist.
+- git diff --check passed (only line-ending conversion notices). Git confirms application source and test files are unchanged.
+- npm run check passed: TypeScript, all 38 existing unit/integration tests, Next production build and synthetic static preview in out/. Evidence: checks/check-paid-roadmap.log. No paid-feature implementation test is implied.
+- npm run check:i18n passed: 330 UI keys translated. No UI strings changed.
+- npm run verify stopped at format:check: Prettier warns on 34 existing, unchanged source/test/script files. Evidence: checks/verify-paid-roadmap.log. This remains an open repository formatting gate; the whole verification suite is not claimed passed.
+- Craft Anything rebuild_check passed the build and reported this would pass. No original target exists for visual likeness comparison. No new screenshots, browser/device/provider coverage claimed for a documentation-only change; existing reports are historical.
+
+PowerShell blocks npm.ps1 in this environment; invoking npm.cmd ran the same package scripts successfully. Pricing, billing country/currency/provider, paid quotas, managed-backup recovery window and reviewed Zakat/calendar conventions remain product decisions, not coding blockers for this plan. Existing public-host/Google/Drive, real-device and manual screen-reader launch gates remain open. Next implementation work follows the remaining M1/M2/M3 gates; paid implementation needs the M6 product decision and governance review.
+
 M0 is locally verified. M1–M3 remain in progress; public launch is not ready. All records are synthetic.
 
 ## Passed

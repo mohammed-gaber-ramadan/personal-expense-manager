@@ -446,6 +446,276 @@ Implementation tasks: schema and domain logic; server ownership and validation; 
 
 Verification evidence: Not yet run.
 
+### EXP-03 paid-feature planning update — 2026-12-11
+
+The owner requested the supplied recommendations be added to the roadmap. Packaging and free-edition guarantees are in [PAID-PLANS.md](PAID-PLANS.md). EXP-03 remains Planned; its planning records are complete, and no paid implementation is claimed. All children remain M6/P3 evaluations until separately approved for promotion. Existing M0–M5 scope and free portability are preserved. EXP-03-01 is a billing prerequisite added to make the supplied recommendations actionable.
+
+## EXP-03-01 — Plan entitlements and billing readiness
+
+Milestone: M6 (EXP-03 evaluation; preserves M0–M5 order) | Priority: P3 | Plan: All proposed paid plans; required before charging
+
+Dependencies: EXP-03 demand/cost review; REL-01; CFG-01
+
+Status: Planned
+
+Acceptance criteria: Document market, billing currency, price, taxes, refunds, cancellation and provider eligibility for owner approval. Compare the owner's candidates (Paymob, Paddle, Stripe) without selecting one. Server-authoritative entitlements, verified/signature-checked idempotent payment events and auditable subscription states prevent forged upgrades and duplicate charges. Test trial/renewal/failure/cancellation/downgrade and two-user isolation with a sandbox. Cancellation preserves records, read access, free exports and recovery; no checkout or charges before approval.
+
+Implementation tasks: Review economics and eligibility; specify entitlement lifecycle; design billing integration; sandbox lifecycle and portability tests.
+
+Verification evidence: Planning only, 2026-12-11; traced to the owner's supplied recommendation in PAID-PLANS.md. No implementation or feature/provider tests run for this item. Require governance checks, private ownership and portable backup/recovery coverage when implemented.
+
+## EXP-03-02 — Extra receipt storage
+
+Milestone: M6 (EXP-03 evaluation; preserves M0–M5 order) | Priority: P3 | Plan: First Plus bundle
+
+Dependencies: EXP-03-01; LED-03; BKP-01/02
+
+Status: Planned
+
+Acceptance criteria: Show accurate usage and the chosen limit before purchase/upload; keep the current free allowance at 25 MiB per workspace (UI calls it 25 MB). Paid allowance and per-file limit need cost review and owner approval. Enforce workspace quotas atomically on the server, including concurrent uploads. After downgrade over quota, retain existing files and allow view/download/delete/export/restore; block only additional uploads until within allowance. Backup/restore supports approved larger limits without silently truncating files; isolate users and test boundary sizes.
+
+Implementation tasks: Measure storage costs; choose quotas; adapt upload and archive limits together; test concurrent writes, recovery and downgrade.
+
+Verification evidence: Planning only, 2026-12-11; traced to the owner's supplied recommendation in PAID-PLANS.md. No implementation or feature/provider tests run for this item. Require governance checks, private ownership and portable backup/recovery coverage when implemented.
+
+## EXP-03-03 — Managed cloud backups and longer recovery history
+
+Milestone: M6 (EXP-03 evaluation; preserves M0–M5 order) | Priority: P3 | Plan: First Plus bundle
+
+Dependencies: EXP-03-01/02; BKP-01/02/03; DRV-01/02; REL-01
+
+Status: Planned
+
+Acceptance criteria: Offer opt-in encrypted provider-managed backups, retention history and a restore-point selector distinct from free local archives and own-Google-Drive backups. State recovery-point frequency and measured recovery window; offer point-in-time recovery only after a tested consistent snapshot/log design supports the advertised granularity. Verify integrity before success/pruning, preserve a known-good copy, use durable idempotent jobs and document wrapped unattended keys. Run with browser closed, recover into a clean workspace and match counts, files, balances and recurrence state; test failed restores, quota, restart, retention, account deletion and cancellation grace before copies expire.
+
+Implementation tasks: Cost retained storage; define recovery window/key consent; build owned durable jobs and recovery selector; exercise clean-host and failure recovery.
+
+Verification evidence: Planning only, 2026-12-11; traced to the owner's supplied recommendation in PAID-PLANS.md. No implementation or feature/provider tests run for this item. Require governance checks, private ownership and portable backup/recovery coverage when implemented.
+
+## EXP-03-04 — Automatic monthly PDF and Excel reports
+
+Milestone: M6 (EXP-03 evaluation; preserves M0–M5 order) | Priority: P3 | Plan: First Plus bundle
+
+Dependencies: EXP-03-01; REP-01; UX-01; AUTH-01; BKP-01/02
+
+Status: Planned
+
+Acceptance criteria: Opt in to a monthly PDF/XLSX report for a verified recipient, with period, language, time zone and delivery preferences. Deliver once per workspace/local reporting month despite retries and restarts; email minimal content and a short-lived authenticated download link by default. Match canonical posted totals and selected filters, distinguish pending and projected data, and protect spreadsheet cells from formula execution. Test en/ar, RTL, both visual modes, month boundaries, changed time zones, failed delivery, cancellation and private access. Manual transaction CSV stays free.
+
+Implementation tasks: Define report layouts and delivery consent; generate accessible exports; schedule idempotent delivery; verify totals, privacy and locale fixtures.
+
+Verification evidence: Planning only, 2026-12-11; traced to the owner's supplied recommendation in PAID-PLANS.md. No implementation or feature/provider tests run for this item. Require governance checks, private ownership and portable backup/recovery coverage when implemented.
+
+## EXP-03-05 — Zakat calculator and Hijri calendar
+
+Milestone: M6 (EXP-03 evaluation; preserves M0–M5 order) | Priority: P3 | Plan: First Plus bundle, subject to methodology review
+
+Dependencies: EXP-03-01; ACC-01; FX-01 when conversion is needed; BKP-01/02
+
+Status: Planned
+
+Acceptance criteria: Cover cash, gold and savings with user-reviewed asset values and dated/source-labelled inputs. Before implementation, approve qualified methodology review covering nisab, hawl, eligible assets/liabilities, units, rate and rounding; approve a Hijri convention and disclose date-adjustment limits. Support due dates/reminders and English/Arabic, with mixed-script numbers readable. Show assumptions and editable estimates; reject or flag missing valuations and never auto-post a payment. Independently reviewed fixtures must cover threshold boundaries, different asset units and year/date rollover. Save inputs/results/calendar choices in portable backups; no live valuation feed promised.
+
+Implementation tasks: Review methodology and calendar; specify manual valuation first; prototype user-review flow; validate independent fixtures and recovery.
+
+Verification evidence: Planning only, 2026-12-11; traced to the owner's supplied recommendation in PAID-PLANS.md. No implementation or feature/provider tests run for this item. Require governance checks, private ownership and portable backup/recovery coverage when implemented.
+
+## EXP-03-06 — Authorised bank connections
+
+Milestone: M6 (EXP-03 evaluation; preserves M0–M5 order) | Priority: P3 | Plan: Later Premium candidate
+
+Dependencies: EXP-01; IMP-01; ACC-02; EXP-03-01
+
+Status: Planned
+
+Acceptance criteria: Validate provider coverage, consent, connection cost and owner-approved economics before committing. Use authorised least-privilege connections and encrypted credentials; handle revoked consent, retries and duplicate imports. Review account mapping, transfers and reconciliation before posting under existing money rules. Test provider sandbox plus controlled real-service smoke tests; disconnect stops jobs. Export imported records and provenance without credentials.
+
+Implementation tasks: Evaluate coverage/cost/security; design import/reconciliation bridge; validate sandbox and real-provider paths.
+
+Verification evidence: Planning only, 2026-12-11; traced to the owner's supplied recommendation in PAID-PLANS.md. No implementation or feature/provider tests run for this item. Require governance checks, private ownership and portable backup/recovery coverage when implemented.
+
+## EXP-03-07 — Receipt scanning / OCR
+
+Milestone: M6 (EXP-03 evaluation; preserves M0–M5 order) | Priority: P3 | Plan: Later Premium candidate
+
+Dependencies: EXP-02; LED-03; EXP-03-01
+
+Status: Planned
+
+Acceptance criteria: Explicit opt-in identifies external processor, retention and per-scan allowance/cost before upload. Extract merchant, date, currency and amount into an editable preview with uncertainty; require user confirmation plus deterministic validation before posting. Benchmark accuracy, correction rate, latency and cost against manual entry and rules on reviewed multilingual samples. Handle unreadable files, retries and duplicate scans without duplicate charges/postings; retain original private receipt and portable reviewed data.
+
+Implementation tasks: Evaluate processor and economics; benchmark multilingual fixtures; implement review-only extraction; validate privacy and retry behavior.
+
+Verification evidence: Planning only, 2026-12-11; traced to the owner's supplied recommendation in PAID-PLANS.md. No implementation or feature/provider tests run for this item. Require governance checks, private ownership and portable backup/recovery coverage when implemented.
+
+## EXP-03-08 — WhatsApp or SMS bill reminders
+
+Milestone: M6 (EXP-03 evaluation; preserves M0–M5 order) | Priority: P3 | Plan: Premium add-on candidate, usage priced only after approval
+
+Dependencies: REC-02; UX-01; AUTH-01; EXP-03-01
+
+Status: Planned
+
+Acceptance criteria: Require explicit channel/recipient consent, verified contact, quiet hours, time zone and cost/allowance disclosure. Send privacy-minimised content, provide opt-out and deduplicate occurrence reminders across retries. Bound costs, handle provider failure and stop on cancellation; email and in-app reminders remain free. Verify sandbox delivery/status callbacks and real-provider smoke separately.
+
+Implementation tasks: Review channel provider and cost; specify consent/quiet hours; add bounded delivery jobs; verify opt-out and duplicate prevention.
+
+Verification evidence: Planning only, 2026-12-11; traced to the owner's supplied recommendation in PAID-PLANS.md. No implementation or feature/provider tests run for this item. Require governance checks, private ownership and portable backup/recovery coverage when implemented.
+
+## EXP-03-09 — Live exchange-rate feed
+
+Milestone: M6 (EXP-03 evaluation; preserves M0–M5 order) | Priority: P3 | Plan: Premium add-on candidate
+
+Dependencies: FX-01; EXP-03-01
+
+Status: Planned
+
+Acceptance criteria: Keep manual rates and historical recorded values available without the paid feed. Provider rates show source, timestamp and rounding; stale/missing rates are visible and never silently replace booked rates. Review licensing, coverage and cost; test outage, stale feed, precision and balanced cross-currency transfers. Preserve original values/applied rates in export and restore after downgrade.
+
+Implementation tasks: Evaluate feed economics; build source/time contract; test outages, exact conversion and archived rate recovery.
+
+Verification evidence: Planning only, 2026-12-11; traced to the owner's supplied recommendation in PAID-PLANS.md. No implementation or feature/provider tests run for this item. Require governance checks, private ownership and portable backup/recovery coverage when implemented.
+
+## EXP-03-10 — Family / shared workspace
+
+Milestone: M6 (EXP-03 evaluation; preserves M0–M5 order) | Priority: P3 | Plan: Premium group candidate; separate ownership approval
+
+Dependencies: EXP-01; EXP-03-01; BKP-01/02
+
+Status: Planned
+
+Acceptance criteria: Approve a multi-user ownership model before leaving single-user scope. Verified invites and role permissions cover records, shared budgets, exports, backup/restore and billing. Define member removal, owner transfer, data deletion and conflicting edits without exposing another personal workspace. Test invite expiry/revocation, role escalation, export boundaries and restore isolation with independent accounts.
+
+Implementation tasks: Research household demand; approve ownership/roles; threat-model invitations and recovery; verify multi-user isolation.
+
+Verification evidence: Planning only, 2026-12-11; traced to the owner's supplied recommendation in PAID-PLANS.md. No implementation or feature/provider tests run for this item. Require governance checks, private ownership and portable backup/recovery coverage when implemented.
+
+## EXP-03-11 — Freelancer / small-business workspace
+
+Milestone: M6 (EXP-03 evaluation; preserves M0–M5 order) | Priority: P3 | Plan: Separate paid mode candidate
+
+Dependencies: EXP-03-01/17; REP-01; FX-01 if required
+
+Status: Planned
+
+Acceptance criteria: Keep personal and business records distinct; include reviewed VAT rules, profit and loss and simple invoices only for explicitly supported jurisdictions. Owner approves tax/rounding/invoice requirements and professional review before claims. Preserve issued-document history and numbering, reconcile payments without duplicate income, test corrections/refunds and keep all business data/invoices exportable and recoverable. No automated tax filing implied.
+
+Implementation tasks: Validate freelancer demand; scope jurisdictions and accounting review; specify invoices/taxes; test fixed scenarios and data separation.
+
+Verification evidence: Planning only, 2026-12-11; traced to the owner's supplied recommendation in PAID-PLANS.md. No implementation or feature/provider tests run for this item. Require governance checks, private ownership and portable backup/recovery coverage when implemented.
+
+## EXP-03-12 — Net worth and investments
+
+Milestone: M6 (EXP-03 evaluation; preserves M0–M5 order) | Priority: P3 | Plan: Advanced paid candidate
+
+Dependencies: ACC-02; FX-01; EXP-03-01; BKP-01/02
+
+Status: Planned
+
+Acceptance criteria: Track gold, stocks and property with quantity, cost basis where supported, user-entered or dated/source-labelled valuations and a net-worth trend. Separate asset transfers, realised cash activity and unrealised valuation changes; liabilities reduce net worth without appearing as spending twice. Show recorded versus estimated history and missing prices; test exact calculations, corporate-action scope and recovery. Base recorded balances/liability treatment in ACC-02 stay in the existing roadmap.
+
+Implementation tasks: Define asset/valuation scope and licensing; design holdings/history; independently check money scenarios and restore.
+
+Verification evidence: Planning only, 2026-12-11; traced to the owner's supplied recommendation in PAID-PLANS.md. No implementation or feature/provider tests run for this item. Require governance checks, private ownership and portable backup/recovery coverage when implemented.
+
+## EXP-03-13 — Debt and instalment planner
+
+Milestone: M6 (EXP-03 evaluation; preserves M0–M5 order) | Priority: P3 | Plan: Advanced paid candidate
+
+Dependencies: ACC-02; PLAN-02; EXP-03-01
+
+Status: Planned
+
+Acceptance criteria: Extend existing liability/due-date tracking with reviewed payoff schedules and scenario comparisons, separating principal, fees and interest. Show assumptions, rate changes, rounding, early/late payments and projected versus actual amounts; prevent card repayments from becoming duplicate expenses. Validate independent schedule fixtures and preserve plans/history in backups. ACC-02's original credit-card/installment scope remains unchanged.
+
+Implementation tasks: Define planner boundaries; validate amortisation fixtures; connect actual repayments; test edits and historical recovery.
+
+Verification evidence: Planning only, 2026-12-11; traced to the owner's supplied recommendation in PAID-PLANS.md. No implementation or feature/provider tests run for this item. Require governance checks, private ownership and portable backup/recovery coverage when implemented.
+
+## EXP-03-14 — Custom report builder
+
+Milestone: M6 (EXP-03 evaluation; preserves M0–M5 order) | Priority: P3 | Plan: Extended Plus candidate, after first bundle
+
+Dependencies: REP-01; EXP-03-04; BKP-01/02
+
+Status: Planned
+
+Acceptance criteria: Save custom periods, grouping, columns and filters; preview exact matching records and reconcile totals to the shared calculation layer. Export accessible PDF/XLSX and preserve free transaction CSV. Enforce workspace ownership for saved definitions and downloads; neutralise spreadsheet formulas; restore saved definitions and test en/ar long labels and empty data.
+
+Implementation tasks: Design report configuration; implement safe exports; verify drill-down totals, locale layout and recovery.
+
+Verification evidence: Planning only, 2026-12-11; traced to the owner's supplied recommendation in PAID-PLANS.md. No implementation or feature/provider tests run for this item. Require governance checks, private ownership and portable backup/recovery coverage when implemented.
+
+## EXP-03-15 — Automatic subscription spotting
+
+Milestone: M6 (EXP-03 evaluation; preserves M0–M5 order) | Priority: P3 | Plan: Extended Plus candidate
+
+Dependencies: PLAN-02; INS-01; EXP-03-01
+
+Status: Planned
+
+Acceptance criteria: Suggest recurring merchants/amounts using explainable deterministic rules with confidence and editable renewal dates. Let users accept, dismiss or correct suggestions and opt in to renewal reminders. Never create a recurring rule/posting without explicit approval; avoid duplicate reminders for existing commitments. Benchmark false positives, changed prices and irregular charges; preserve decisions in backups.
+
+Implementation tasks: Define detection fixtures; prototype review; link approved commitments; test false positives, reminders and recovery.
+
+Verification evidence: Planning only, 2026-12-11; traced to the owner's supplied recommendation in PAID-PLANS.md. No implementation or feature/provider tests run for this item. Require governance checks, private ownership and portable backup/recovery coverage when implemented.
+
+## EXP-03-16 — Smart insights and month-end review
+
+Milestone: M6 (EXP-03 evaluation; preserves M0–M5 order) | Priority: P3 | Plan: Extended Plus candidate
+
+Dependencies: INS-01; DASH-01/02; REP-01; EXP-03-01
+
+Status: Planned
+
+Acceptance criteria: Explain spending changes with comparable periods, category drill-down, gross/refund detail and clear handling of zero baselines/partial months. Offer an editable month-end checklist; keep rule-based categorisation in INS-01 unchanged and no financial details sent to external AI by default. Verify notifications avoid sensitive lock-screen content and insights match the ledger after edits/refunds; back up review state.
+
+Implementation tasks: Specify comparable-period rules; generate explainable findings; add review flow; validate edge cases and privacy.
+
+Verification evidence: Planning only, 2026-12-11; traced to the owner's supplied recommendation in PAID-PLANS.md. No implementation or feature/provider tests run for this item. Require governance checks, private ownership and portable backup/recovery coverage when implemented.
+
+## EXP-03-17 — Several personal workspaces
+
+Milestone: M6 (EXP-03 evaluation; preserves M0–M5 order) | Priority: P3 | Plan: Extended Plus candidate; separate isolation approval
+
+Dependencies: EXP-03-01; FND-02; AUTH-01; BKP-01/02; CFG-01
+
+Status: Planned
+
+Acceptance criteria: Provide an explicit workspace switcher, isolated preferences/currency and clear destination on entry/import/restore. Server checks membership on every query, file and job; no cross-workspace IDs or accidental totals. Define plan quotas, transfer semantics, deletion and per-workspace exports without locking data on downgrade. Test two users with multiple workspaces and clean restore into the chosen destination.
+
+Implementation tasks: Approve workspace ownership extension; design switcher/quotas; audit all resource boundaries; test cross-workspace recovery.
+
+Verification evidence: Planning only, 2026-12-11; traced to the owner's supplied recommendation in PAID-PLANS.md. No implementation or feature/provider tests run for this item. Require governance checks, private ownership and portable backup/recovery coverage when implemented.
+
+## EXP-03-18 — Google Sheets connection
+
+Milestone: M6 (EXP-03 evaluation; preserves M0–M5 order) | Priority: P3 | Plan: Extended Plus candidate
+
+Dependencies: EXP-03-01; REP-01; AUTH-01; BKP-01/02
+
+Status: Planned
+
+Acceptance criteria: Explicitly connect Sheets separately from Google sign-in and Drive backups; request reviewed minimum scopes. Start with one-way opt-in export to an identified sheet, show fields and destination, use stable row identities and avoid formula execution/duplicate rows on retry. Review whether two-way sync is warranted as a later decision. Handle revoked consent/quota/deleted sheets, stop on disconnect and explain external copies remain. Verify sandbox/fake-provider and controlled real-service paths separately.
+
+Implementation tasks: Approve export-only scope and consent; evaluate API limits; build idempotent export; test revocation and external-copy disclosures.
+
+Verification evidence: Planning only, 2026-12-11; traced to the owner's supplied recommendation in PAID-PLANS.md. No implementation or feature/provider tests run for this item. Require governance checks, private ownership and portable backup/recovery coverage when implemented.
+
+## EXP-03-19 — Priority support
+
+Milestone: M6 (EXP-03 evaluation; preserves M0–M5 order) | Priority: P3 | Plan: Extended Plus service candidate
+
+Dependencies: EXP-03-01; REL-01; CFG-01
+
+Status: Planned
+
+Acceptance criteria: Publish owner-approved staffed hours, response targets and channel before sale; do not promise unstaffed 24/7 support. No default access to financial records or secrets; diagnostic sharing is optional, redacted, time-limited and auditable. Cost support demand and define refund/escalation/deletion process; verify routing and retention with synthetic tickets.
+
+Implementation tasks: Estimate service capacity/cost; approve service terms; design private diagnostics; test synthetic ticket routing and expiry.
+
+Verification evidence: Planning only, 2026-12-11; traced to the owner's supplied recommendation in PAID-PLANS.md. No implementation or feature/provider tests run for this item. Require governance checks, private ownership and portable backup/recovery coverage when implemented.
+
 ## GUIDE-01
 
 Milestone: M1 (supports FND-03 navigation and ONB-01 help) | Priority: P0 | Dependencies: FND-03 app shell, REC-01 entry Repeat, LED-03 attachments

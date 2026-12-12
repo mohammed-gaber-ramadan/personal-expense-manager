@@ -6,6 +6,10 @@ All notable changes. Versions follow `src/lib/release.ts`, which also feeds the 
 
 - AUTH-01: Google sign-in and signup now explain cancellation, expired requests and how to connect an existing account, in English and Arabic.
 
+## [Unreleased] — Planning
+
+- EXP-03: added the owner's paid-feature recommendations as 19 M6/P3/Planned backlog children, including billing prerequisites. Proposed first Plus bundle: more storage, managed backups, automatic PDF/XLSX reports and Zakat/Hijri tools; later Premium candidates include bank connections and OCR. Free tracking, CSV, encrypted backups/restore and portability stay protected. No application, billing, pricing or quotas changed.
+
 ## [0.5.0] — 2026-12-11 — Repeats, receipts and an in-app guide
 
 Notes: [docs/releases/v0.5.0.md](docs/releases/v0.5.0.md)

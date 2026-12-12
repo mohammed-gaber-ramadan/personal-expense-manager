@@ -43,6 +43,8 @@ One-shot `npm run worker` processes automatic recurring records; it is not a Dri
 
 ## Remaining roadmap
 
+Paid-feature recommendations are tracked under EXP-03-01–19, all M6/P3/Planned. See [proposed plans and free portability guarantees](docs/PAID-PLANS.md). This is a roadmap addition only; there is no paid subscription or changed allowance in this build.
+
 M1–M3 are incomplete. Drive linking/upload/scheduling/retention is not implemented, as its screen discloses. Google sign-in needs credentials and live verification. Complete per-ID account/category/filter/dashboard/session/deletion and recurrence work. Production HTTPS/durable storage, SMTP, real-provider recovery and real-device checks remain required. M4–M6 stay planned in order.
 
 Read [product](docs/PRODUCT.md), [backlog](docs/BACKLOG.md), [data model](docs/DATA-MODEL.md), [recovery](docs/RECOVERY.md), [deployment](docs/DEPLOYMENT.md), [decisions](docs/DECISIONS.md) and [benchmarks](docs/BENCHMARKS.md).
