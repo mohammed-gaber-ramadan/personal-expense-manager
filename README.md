@@ -10,6 +10,22 @@ Open **Assets** on the newest release to download the source archive.
 
 Every change follows [docs/GOVERNANCE.md](docs/GOVERNANCE.md) (feature branch first, AI model suited to the task, same look and themes in light/dark, responsive, no broken workflows, English/Arabic guide updates, feature and full-system tests with bugs fixed, a final result report, owner review before merge).
 
+## Screenshots
+
+The screenshots show the application with synthetic demo data.
+
+### Overview
+
+![Desktop overview with income, expenses and spending charts](checks/m1/overview-1440-en-light.png)
+
+### Transactions
+
+![Desktop transaction list and filters](checks/m1/transactions-1440-en-light.png)
+
+### Arabic on mobile
+
+<img src="checks/m1/overview-390-ar-dark.png" alt="Arabic overview on a mobile screen in dark mode" width="320">
+
 ## Run locally
 
 ```powershell
@@ -27,8 +43,6 @@ Open localhost:3000 for signup and onboarding. Local verification/reset messages
 ## Included
 
 Overview, ledger, accounts, category trees, budgets/recurring controls, reports, encrypted local backup/restore and preferences. Arabic RTL, English, light/dark/system. Shared integer-money balanced-ledger calculations, owned workspace queries, optimistic revisions, idempotent saves and atomic restore with a recoverable pre-restore snapshot. Branding: NEXT_PUBLIC_APP_NAME.
-
-![Synthetic overview](checks/overview-1440-en-light.png)
 
 ## Checks
 
