@@ -2,6 +2,10 @@
 
 All notable changes. Versions follow `src/lib/release.ts`, which also feeds the in-app "What's new". Detailed notes live in `docs/releases/`.
 
+## [Unreleased] — Sign-in
+
+- AUTH-01: Google sign-in and signup now explain cancellation, expired requests and how to connect an existing account, in English and Arabic.
+
 ## [0.5.0] — 2026-12-11 — Repeats, receipts and an in-app guide
 
 Notes: [docs/releases/v0.5.0.md](docs/releases/v0.5.0.md)

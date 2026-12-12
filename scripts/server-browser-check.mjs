@@ -9,6 +9,8 @@ process.env.BETTER_AUTH_SECRET =
   "synthetic-browser-test-secret-do-not-use-in-deployment-0000";
 process.env.DEPLOYMENT_KEY = "24".repeat(32);
 process.env.SMTP_HOST = "";
+process.env.GOOGLE_CLIENT_ID = "synthetic-google-client";
+process.env.GOOGLE_CLIENT_SECRET = "synthetic-google-secret";
 let handle;
 const server = createServer((req, res) =>
   handle ? handle(req, res) : (res.writeHead(503), res.end()),
@@ -36,6 +38,39 @@ try {
     }),
     page = await context.newPage();
   const email = `browser-${randomBytes(6).toString("hex")}@example.test`;
+  // Intercept the outbound navigation before it leaves the local fixture.
+  await page.route("https://accounts.google.com/**", (route) => {
+    const state = new URL(route.request().url()).searchParams.get("state");
+    if (!state) throw Error("Missing OAuth state");
+    return route.fulfill({
+      status: 302,
+      headers: {
+        location:
+          base +
+          "/api/auth/callback/google?error=access_denied&state=" +
+          encodeURIComponent(state),
+      },
+    });
+  });
+  await page.goto(base + "/signup/");
+  await page.getByRole("button", { name: "Continue with Google" }).click();
+  await page
+    .getByRole("alert")
+    .getByText(/Google sign-in was cancelled/)
+    .waitFor();
+  if (new URL(page.url()).pathname !== "/signup/")
+    throw Error("Google cancellation lost signup context");
+  await page.goto(base + "/api/auth/callback/google?error=access_denied");
+  await page
+    .getByRole("alert")
+    .getByText(/sign-in request expired/)
+    .waitFor();
+  if ((await context.request.get(base + "/api/workspace/")).status() !== 401)
+    throw Error("Incomplete Google sign-in opened a workspace");
+  evidence.push({
+    flow: "Cancelled Google signup and stale callback recover to email with no session",
+    passed: true,
+  });
   await page.goto(base + "/signup/");
   await page.locator('input[name="name"]').fill("Browser tester");
   await page.locator('input[name="email"]').fill(email);
@@ -280,9 +315,27 @@ try {
   const deviceCount = await page.locator("#devices-heading + ul > li").count();
   if (deviceCount < 2) throw Error("Expected 2 devices, saw " + deviceCount);
   await page.getByText("Email and password", { exact: true }).waitFor();
+  const methods = page.locator('section[aria-labelledby="methods-heading"]');
+  const connect = methods.getByRole("button", {
+    name: "Connect Google sign-in",
+  });
+  if (await connect.isEnabled())
+    throw Error("Linking must require confirmation");
+  await methods.locator('input[name="password"]').fill(password);
+  await methods.getByRole("checkbox").check();
+  await connect.click();
   await page
-    .getByText("Google sign-in is not configured on this server yet.")
+    .getByText(
+      "Google did not confirm the connection. Nothing changed. You can try again.",
+    )
     .waitFor();
+  await methods.getByText("Email and password", { exact: true }).waitFor();
+  if (await methods.getByRole("button", { name: "Disconnect" }).count())
+    throw Error("Declined Google linking added a sign-in method");
+  evidence.push({
+    flow: "Declining Google in Settings preserves the existing email sign-in method",
+    passed: true,
+  });
   await page.screenshot({
     path: "checks/server-settings-security.png",
     fullPage: true,
@@ -374,6 +427,10 @@ try {
     "checks/server-browser-report.json",
     JSON.stringify(evidence, null, 2),
   );
+} catch (error) {
+  // Next installs an uncaught-exception handler. Keep failed browser checks visible to CI.
+  process.exitCode = 1;
+  throw error;
 } finally {
   await browser?.close();
   server.close();

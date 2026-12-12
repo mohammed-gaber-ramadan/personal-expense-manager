@@ -1,0 +1,5 @@
+# Keep the source files checked by Prettier consistent on Windows checkouts.
+*.ts text eol=lf
+*.tsx text eol=lf
+*.css text eol=lf
+*.mjs text eol=lf

@@ -3,6 +3,7 @@ import { useState, useEffect } from "react";
 import { createAuthClient } from "better-auth/react";
 import { Icon } from "./icon";
 import { Callout } from "./callout";
+import { googleRecoveryMessage } from "@/lib/i18n-auth";
 type Notice = {
   title: string;
   text: React.ReactNode;
@@ -13,20 +14,28 @@ import { APP_NAME } from "@/lib/config";
 const client = createAuthClient();
 export function AuthScreen({ kind }: { kind: "signin" | "signup" | "reset" }) {
   const [error, setError] = useState(""),
+    [callbackError, setCallbackError] = useState(""),
     [message, setMessage] = useState<Notice | null>(null),
     [busy, setBusy] = useState(false),
     [token, setToken] = useState(""),
     [ar, setAr] = useState(false);
   useEffect(() => {
     const p = new URLSearchParams(location.search);
-    setToken(p.get("token") || "");
-    if (p.get("error"))
-      setError(
-        "The sign-in link expired or consent was declined. Please try again.",
-      );
+    if (kind === "reset") setToken(p.get("token") || "");
+    setCallbackError(p.get("error") || "");
     setAr(document.documentElement.lang === "ar");
-  }, []);
+  }, [kind]);
   const t = (en: string, arabic: string) => (ar ? arabic : en);
+  const recovery = googleRecoveryMessage(callbackError);
+  const feedback =
+    error ||
+    (callbackError &&
+      (kind === "reset"
+        ? t(
+            "This reset link is invalid or expired. Request a new link.",
+            "رابط استعادة كلمة المرور غير صالح أو منتهي الصلاحية. اطلب رابطًا جديدًا.",
+          )
+        : t(recovery.en, recovery.ar)));
   return (
     <main className="auth-screen">
       <aside className="auth-aside">
@@ -117,16 +126,18 @@ export function AuthScreen({ kind }: { kind: "signin" | "signup" | "reset" }) {
                 onClick={async () => {
                   setBusy(true);
                   setError("");
+                  setCallbackError("");
+                  setMessage(null);
                   try {
                     const { error } = await client.signIn.social({
                       provider: "google",
                       callbackURL: "/",
-                      errorCallbackURL: "/signin/?error=google",
+                      errorCallbackURL:
+                        kind === "signup" ? "/signup/" : "/signin/",
                     });
-                    if (error)
-                      throw Error(error.message || "Google is not configured.");
-                  } catch (e) {
-                    setError((e as Error).message);
+                    if (error) setCallbackError(error.code || "unknown");
+                  } catch {
+                    setCallbackError("unknown");
                   } finally {
                     setBusy(false);
                   }
@@ -182,6 +193,7 @@ export function AuthScreen({ kind }: { kind: "signin" | "signup" | "reset" }) {
                 password = String(f.get("password"));
               setBusy(true);
               setError("");
+              setCallbackError("");
               setMessage(null);
               try {
                 if (resend) {
@@ -368,13 +380,13 @@ export function AuthScreen({ kind }: { kind: "signin" | "signup" | "reset" }) {
                 {t("Forgot your password?", "نسيت كلمة المرور؟")}
               </a>
             )}
-            {error && (
+            {feedback && (
               <Callout
                 tone="error"
                 compact
                 title={t("We couldn’t complete that", "تعذّر إتمام ذلك")}
               >
-                {error}
+                {feedback}
               </Callout>
             )}
             <button className="button primary full" disabled={busy}>

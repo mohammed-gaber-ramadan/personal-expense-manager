@@ -11,7 +11,11 @@ export async function GET(req: Request) {
       {
         state,
         user: { name: session.user.name, email: session.user.email },
-        providers: { google: !!process.env.GOOGLE_CLIENT_ID },
+        providers: {
+          google: Boolean(
+            process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET,
+          ),
+        },
       },
       { headers: { "Cache-Control": "no-store" } },
     );
